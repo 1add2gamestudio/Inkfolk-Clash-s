@@ -9,9 +9,23 @@ import {
   getTimelineAllyMult,
   getTimelineEnemyMult,
 } from '../../game/content';
+import { APP_VERSION, STUDIO_NAME, SUPPORT_EMAIL } from '../../game/config';
 import type { SaveData } from '../../game/types';
 import { FlorinCoinIcon } from './GameIcons';
-import { Check, Lock, RotateCcw, Shield, Sparkles, TrendingUp, Volume2, VolumeX, X } from 'lucide-react';
+import {
+  BookOpen,
+  Check,
+  ChevronLeft,
+  FileText,
+  Lock,
+  RotateCcw,
+  Shield,
+  Sparkles,
+  TrendingUp,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react';
 
 const cardStyle = {
   backgroundColor: '#F9F3E6',
@@ -293,6 +307,7 @@ export function SettingsModal({
   onClose: () => void;
 }) {
   const [confirmReset, setConfirmReset] = useState(false);
+  const [subView, setSubView] = useState<'main' | 'guide' | 'privacy'>('main');
 
   return (
     <div
@@ -303,79 +318,172 @@ export function SettingsModal({
     >
       <div className="w-full max-h-full overflow-y-auto rounded-xl p-4 space-y-3" style={cardStyle}>
         <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[#3A2B23]/20">
-          <h2 className="font-display-serif text-xl font-extrabold">Settings</h2>
+          <div className="flex items-center gap-1.5 min-w-0">
+            {subView !== 'main' && (
+              <button
+                type="button"
+                onClick={() => setSubView('main')}
+                aria-label="Back to settings"
+                className="w-8 h-8 rounded-lg border-2 border-[#3A2B23] bg-[#EFE5D1] flex items-center justify-center cursor-pointer shrink-0"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+            )}
+            <h2 className="font-display-serif text-xl font-extrabold truncate">
+              {subView === 'main'
+                ? 'Settings'
+                : subView === 'guide'
+                  ? 'How to Play'
+                  : 'Privacy Policy'}
+            </h2>
+          </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close settings"
-            className="w-9 h-9 rounded-lg border-2 border-[#3A2B23] bg-[#EFE5D1] flex items-center justify-center cursor-pointer"
+            className="w-9 h-9 rounded-lg border-2 border-[#3A2B23] bg-[#EFE5D1] flex items-center justify-center cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="space-y-2.5 text-sm">
-          <button
-            type="button"
-            onClick={onToggleSound}
-            className="w-full p-3 rounded-lg border border-[#3A2B23]/30 bg-[#F2E9D5] flex items-center justify-between cursor-pointer"
-          >
-            <span className="flex items-center gap-2 font-bold">
-              {save.soundEnabled ? (
-                <Volume2 className="w-4 h-4 text-[#2E6F7E]" />
-              ) : (
-                <VolumeX className="w-4 h-4 text-[#7D6A5C]" />
-              )}
-              Sound Effects
-            </span>
-            <span className="text-xs font-extrabold uppercase text-[#2E6F7E]">
-              {save.soundEnabled ? 'On' : 'Off'}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onToggleHaptics}
-            className="w-full p-3 rounded-lg border border-[#3A2B23]/30 bg-[#F2E9D5] flex items-center justify-between cursor-pointer"
-          >
-            <span className="font-bold">Vibration Feedback</span>
-            <span className="text-xs font-extrabold uppercase text-[#2E6F7E]">
-              {save.hapticsEnabled ? 'On' : 'Off'}
-            </span>
-          </button>
-
-          {/* Reset Save */}
-          {!confirmReset ? (
+        {subView === 'main' && (
+          <div className="space-y-2.5 text-sm">
             <button
               type="button"
-              onClick={() => setConfirmReset(true)}
-              className="w-full p-2.5 rounded-lg border border-[#A4423C]/40 text-[#A4423C] text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+              onClick={onToggleSound}
+              className="w-full p-3 rounded-lg border border-[#3A2B23]/30 bg-[#F2E9D5] flex items-center justify-between cursor-pointer"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>Reset Progress</span>
+              <span className="flex items-center gap-2 font-bold">
+                {save.soundEnabled ? (
+                  <Volume2 className="w-4 h-4 text-[#2E6F7E]" />
+                ) : (
+                  <VolumeX className="w-4 h-4 text-[#7D6A5C]" />
+                )}
+                Sound Effects &amp; Music
+              </span>
+              <span className="text-xs font-extrabold uppercase text-[#2E6F7E]">
+                {save.soundEnabled ? 'On' : 'Off'}
+              </span>
             </button>
-          ) : (
-            <div className="flex items-center gap-2">
+
+            <button
+              type="button"
+              onClick={onToggleHaptics}
+              className="w-full p-3 rounded-lg border border-[#3A2B23]/30 bg-[#F2E9D5] flex items-center justify-between cursor-pointer"
+            >
+              <span className="font-bold">Vibration Feedback</span>
+              <span className="text-xs font-extrabold uppercase text-[#2E6F7E]">
+                {save.hapticsEnabled ? 'On' : 'Off'}
+              </span>
+            </button>
+
+            <div className="grid grid-cols-2 gap-2 pt-0.5">
               <button
                 type="button"
-                onClick={() => {
-                  onResetSave();
-                  setConfirmReset(false);
-                }}
-                className="flex-1 py-2 rounded-lg border-2 border-[#3A2B23] bg-[#A4423C] text-white text-xs font-extrabold cursor-pointer"
+                data-testid="settings-how-to-play-btn"
+                onClick={() => setSubView('guide')}
+                className="p-2.5 rounded-lg border border-[#3A2B23]/30 bg-[#EFE5D1] flex items-center justify-center gap-1.5 text-xs font-bold cursor-pointer"
               >
-                Confirm Reset
+                <BookOpen className="w-3.5 h-3.5 text-[#2E6F7E] shrink-0" />
+                <span>How to Play</span>
               </button>
               <button
                 type="button"
-                onClick={() => setConfirmReset(false)}
-                className="flex-1 py-2 rounded-lg border-2 border-[#3A2B23] bg-[#EFE5D1] text-xs font-bold cursor-pointer"
+                data-testid="settings-privacy-btn"
+                onClick={() => setSubView('privacy')}
+                className="p-2.5 rounded-lg border border-[#3A2B23]/30 bg-[#EFE5D1] flex items-center justify-center gap-1.5 text-xs font-bold cursor-pointer"
               >
-                Cancel
+                <FileText className="w-3.5 h-3.5 text-[#2E6F7E] shrink-0" />
+                <span>Privacy Policy</span>
               </button>
             </div>
-          )}
-        </div>
+
+            {/* Reset Save */}
+            {!confirmReset ? (
+              <button
+                type="button"
+                onClick={() => setConfirmReset(true)}
+                className="w-full p-2.5 rounded-lg border border-[#A4423C]/40 text-[#A4423C] text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Reset Progress</span>
+              </button>
+            ) : (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onResetSave();
+                    setConfirmReset(false);
+                  }}
+                  className="flex-1 py-2 rounded-lg border-2 border-[#3A2B23] bg-[#A4423C] text-white text-xs font-extrabold cursor-pointer"
+                >
+                  Confirm Reset
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmReset(false)}
+                  className="flex-1 py-2 rounded-lg border-2 border-[#3A2B23] bg-[#EFE5D1] text-xs font-bold cursor-pointer"
+                >
+                  Cancel
+                </button>
+              </div>
+            )}
+
+            {/* Version & Support Footer */}
+            <div className="pt-2 border-t border-[#3A2B23]/15 text-center space-y-0.5 text-[10.5px] text-[#7D6A5C]">
+              <div className="font-bold text-[#5C493C]">
+                Inkfolk Clash v{APP_VERSION} · {STUDIO_NAME}
+              </div>
+              <div className="font-mono-num">Support: {SUPPORT_EMAIL}</div>
+            </div>
+          </div>
+        )}
+
+        {subView === 'guide' && (
+          <div className="space-y-2.5 text-xs text-[#4C3B31] leading-relaxed">
+            <div className="p-2.5 rounded-lg bg-[#F2E9D5] border border-[#3A2B23]/20 space-y-1">
+              <div className="font-extrabold text-[#3A2B23]">1. Save Food &amp; Push in Squads</div>
+              <p>
+                Food regenerates automatically and has no summon cooldown. Send Melee Knights (8 Food) ahead of Ranged Marksmen (12 Food), or save 42 Food to deploy an armored Colossus.
+              </p>
+            </div>
+            <div className="p-2.5 rounded-lg bg-[#F2E9D5] border border-[#3A2B23]/20 space-y-1">
+              <div className="font-extrabold text-[#3A2B23]">2. Upgrade &amp; Evolve Across 5 Ages</div>
+              <p>
+                Defeated foes drop Florin coins. Spend coins mid-battle or in Upgrades to boost Food Speed, fortify Base Health, or evolve your entire army from Stone &amp; Reed to Starlight Kin.
+              </p>
+            </div>
+            <div className="p-2.5 rounded-lg bg-[#F2E9D5] border border-[#3A2B23]/20 space-y-1">
+              <div className="font-extrabold text-[#3A2B23]">3. Survive 3 Waves for Final Charge</div>
+              <p>
+                Watch the top wave meter and storm horn alerts. Defeat all three waves to trigger Final Charge (+80% speed and +50% siege damage) and shatter the enemy fortress!
+              </p>
+            </div>
+          </div>
+        )}
+
+        {subView === 'privacy' && (
+          <div className="space-y-2.5 text-xs text-[#4C3B31] leading-relaxed">
+            <div className="p-2.5 rounded-lg bg-[#E1ECE8] border border-[#2E6F7E]/40 text-[#224F5A] font-semibold">
+              100% Offline · Zero Data Collected · No Ads or Tracking
+            </div>
+            <p>
+              <strong>Local Storage Only:</strong> Inkfolk Clash saves your stage progress, coins, upgrades, settings, and unlocked Chronicle CGs exclusively on your device. No account is required.
+            </p>
+            <p>
+              <strong>No Third-Party Tracking:</strong> Version {APP_VERSION} contains zero third-party advertising SDKs, zero analytics trackers, and makes no network requests during gameplay.
+            </p>
+            <p>
+              <strong>Delete Your Data:</strong> You can erase all saved progress at any time via <em>Settings → Reset Progress</em> or by uninstalling the app.
+            </p>
+            <p className="text-[11px] text-[#7D6A5C]">
+              Developer: {STUDIO_NAME} · Contact:{' '}
+              <span className="font-mono-num">{SUPPORT_EMAIL}</span>
+            </p>
+          </div>
+        )}
       </div>
     </div>
   );

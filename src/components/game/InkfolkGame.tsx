@@ -22,7 +22,7 @@ import { renderBattleCanvas } from '../../game/renderer';
 import { gameAudio } from '../../game/audio';
 import { useBattleCollisionAudio } from '../../game/useBattleCollisionAudio';
 import { useDynamicTopPadding } from '../../game/useDynamicTopPadding';
-import { DEV_URL_TOOLS_ENABLED, MONETIZATION_ENABLED } from '../../game/config';
+import { DEV_URL_TOOLS_ENABLED } from '../../game/config';
 import { selectBattleCg, type CgOutcome } from '../../game/cgCatalog';
 import {
   advanceTimelineSave,
@@ -68,7 +68,7 @@ const panelFrame = {
 export function InkfolkGame() {
   const [save, setSave] = useState<SaveData>(() => loadSaveData());
   const [selectedStageIdx, setSelectedStageIdx] = useState<number>(() =>
-    Math.min(STAGES.length - 1, loadSaveData().highestUnlockedStageIdx)
+    Math.min(STAGES.length - 1, save.highestUnlockedStageIdx)
   );
   const [phase, setPhase] = useState<GamePhase>('title');
   const [activeSubModal, setActiveSubModal] = useState<
@@ -82,11 +82,14 @@ export function InkfolkGame() {
   const foodBarRef = useRef<HTMLDivElement | null>(null);
   const waveBarRef = useRef<HTMLDivElement | null>(null);
   const waveMarkerRef = useRef<HTMLDivElement | null>(null);
-  const battleRef = useRef<BattleState>(
-    createBattleState(STAGES[selectedStageIdx], loadSaveData(), 0)
+  const [initialBattle] = useState<BattleState>(() =>
+    createBattleState(STAGES[selectedStageIdx], save, 0)
   );
+  const battleRef = useRef<BattleState>(initialBattle);
   const phaseRef = useRef<GamePhase>(phase);
   phaseRef.current = phase;
+  const activeSubModalRef = useRef(activeSubModal);
+  activeSubModalRef.current = activeSubModal;
   const saveRef = useRef<SaveData>(save);
   saveRef.current = save;
   const selectedStageIdxRef = useRef<number>(selectedStageIdx);
@@ -345,35 +348,81 @@ export function InkfolkGame() {
     }
   }, [startBattleForStage]);
 
-  // Keyboard shortcuts: Enter/Space to Start from Title, Esc/P to Pause/Resume
+  // Android Hardware Back & Keyboard shortcuts (Esc/Back closes modals -> pauses -> resumes; Enter/Space starts)
   useEffect(() => {
+    const handleBackNavigation = (): boolean => {
+      if (activeSubModalRef.current !== 'none') {
+        setActiveSubModal('none');
+        return true;
+      }
+      if (phaseRef.current === 'playing' && battleRef.current?.phase === 'playing') {
+        phaseRef.current = 'paused';
+        setPhase('paused');
+        return true;
+      }
+      if (phaseRef.current === 'paused') {
+        phaseRef.current = 'playing';
+        setPhase('playing');
+        return true;
+      }
+      if (phaseRef.current === 'victory' || phaseRef.current === 'defeat') {
+        const fresh = createBattleState(
+          STAGES[selectedStageIdxRef.current],
+          saveRef.current,
+          0
+        );
+        seedTitleShowcase(fresh);
+        battleRef.current = fresh;
+        phaseRef.current = 'title';
+        setPhase('title');
+        return true;
+      }
+      return false;
+    };
+
+    const win = window as Window & { __inkfolkHandleBack?: () => boolean };
+    win.__inkfolkHandleBack = handleBackNavigation;
+
     const onKeyDown = (e: KeyboardEvent) => {
-      if (phaseRef.current === 'title' && activeSubModal === 'none') {
+      if (e.key === 'Escape') {
+        if (handleBackNavigation()) {
+          e.preventDefault();
+        }
+        return;
+      }
+      if (phaseRef.current === 'title' && activeSubModalRef.current === 'none') {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           startBattleForStage(selectedStageIdxRef.current, 0);
         }
-      } else if (phaseRef.current === 'playing' && battleRef.current.phase === 'playing') {
-        if (e.key === 'Escape' || e.key.toLowerCase() === 'p') {
+      } else if (phaseRef.current === 'playing' && battleRef.current?.phase === 'playing') {
+        if (e.key.toLowerCase() === 'p') {
           e.preventDefault();
+          phaseRef.current = 'paused';
           setPhase('paused');
         }
       } else if (phaseRef.current === 'paused') {
-        if (e.key === 'Escape' || e.key.toLowerCase() === 'p') {
+        if (e.key.toLowerCase() === 'p') {
           e.preventDefault();
+          phaseRef.current = 'playing';
           setPhase('playing');
         }
       }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeSubModal, startBattleForStage]);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      if (win.__inkfolkHandleBack === handleBackNavigation) {
+        delete win.__inkfolkHandleBack;
+      }
+    };
+  }, [startBattleForStage]);
 
   // Isolated 60fps Canvas Loop (mounts once; Title ambient clash + Active Battle simulation)
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext('2d', { alpha: false }) || canvas.getContext('2d');
     if (!ctx) return;
 
     const freezeStatic =
@@ -395,6 +444,10 @@ export function InkfolkGame() {
       seedTitleShowcase(battleRef.current);
     }
 
+    let lastDrawnPhase: GamePhase | null = null;
+    let lastCssW = 0;
+    let lastCssH = 0;
+
     const drawCanvasFrame = () => {
       const b = battleRef.current;
       const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -404,6 +457,8 @@ export function InkfolkGame() {
         canvas.width = Math.round(cssW * dpr);
         canvas.height = Math.round(cssH * dpr);
       }
+      lastCssW = cssW;
+      lastCssH = cssH;
 
       ctx.save();
       ctx.scale(dpr, dpr);
@@ -426,11 +481,28 @@ export function InkfolkGame() {
     const tick = (now: number) => {
       if (disposed) return;
       const frameStart = performance.now();
-      const rawDt = (now - lastTime) / 1000;
+      // Clamp dt strictly so waking from background/lock-screen never creates a time jump
+      const rawDt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
       lastTime = now;
+
+      // Save battery & avoid unnecessary GPU work while app/tab is hidden
+      if (document.hidden) {
+        if (!freezeStatic) {
+          yieldTimer = window.setTimeout(() => {
+            if (!disposed) rafId = requestAnimationFrame(tick);
+          }, 250);
+        }
+        return;
+      }
 
       const curPhase = phaseRef.current;
       const b = battleRef.current;
+      let needsRedraw =
+        curPhase === 'title' ||
+        curPhase === 'playing' ||
+        curPhase !== lastDrawnPhase ||
+        (canvas.clientWidth || 360) !== lastCssW ||
+        (canvas.clientHeight || 640) !== lastCssH;
 
       if (curPhase === 'title') {
         if (
@@ -475,7 +547,18 @@ export function InkfolkGame() {
         }
       }
 
-      drawCanvasFrame();
+      if (needsRedraw) {
+        drawCanvasFrame();
+        lastDrawnPhase = curPhase;
+      }
+
+      // Throttle loop when paused or on settled result modal to reduce mobile heat & battery drain
+      if (!needsRedraw && !freezeStatic) {
+        yieldTimer = window.setTimeout(() => {
+          if (!disposed) rafId = requestAnimationFrame(tick);
+        }, 120);
+        return;
+      }
 
       hudTick += rawDt;
       if (hudTick >= 0.12 && curPhase === 'playing') {
@@ -1378,8 +1461,6 @@ export function InkfolkGame() {
                 </div>
               </div>
 
-              {MONETIZATION_ENABLED && null}
-
               <div className="space-y-1.5">
                 <button
                   type="button"
@@ -1644,6 +1725,22 @@ export function InkfolkGame() {
             onClose={() => setActiveSubModal('none')}
           />
         )}
+
+        {/* Landscape Phone Orientation Guard (shown only on short coarse-pointer landscape viewports) */}
+        <div
+          className="landscape-phone-guard absolute inset-0 z-[60] bg-[#1C1612]/95 items-center justify-center p-6 text-center"
+          role="status"
+          aria-live="polite"
+        >
+          <div className="max-w-[300px] rounded-xl p-4 space-y-1.5" style={panelFrame}>
+            <div className="font-display-serif text-base font-extrabold">
+              Portrait Mode Recommended
+            </div>
+            <p className="text-xs text-[#6B5A4D] leading-snug">
+              Please rotate your phone upright to command your Royal Vanguards in Inkfolk Clash.
+            </p>
+          </div>
+        </div>
       </div>
     </div>
   );

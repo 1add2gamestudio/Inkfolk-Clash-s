@@ -8,6 +8,10 @@
  */
 export const MONETIZATION_ENABLED = false;
 
+export const APP_VERSION = '1.0.0';
+export const STUDIO_NAME = '1add2 Game Studio';
+export const SUPPORT_EMAIL = 'support@1add2gamestudio.com';
+
 /**
  * Enable URL debug helpers (?autostart=1, ?freeze=1) strictly in development builds.
  */

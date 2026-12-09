@@ -4,8 +4,19 @@ const config: CapacitorConfig = {
   appId: 'com.inkfolkclash.game',
   appName: 'Inkfolk Clash',
   webDir: 'dist',
+  backgroundColor: '#F3ECE0',
   server: {
     androidScheme: 'https',
+  },
+  ios: {
+    contentInset: 'never',
+    allowsLinkPreview: false,
+    scrollEnabled: false,
+  },
+  android: {
+    backgroundColor: '#F3ECE0',
+    allowMixedContent: false,
+    webContentsDebuggingEnabled: false,
   },
 };
 
