@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import {
   AGES,
   STAGES,
@@ -21,14 +21,14 @@ import {
 import { renderBattleCanvas } from '../../game/renderer';
 import { gameAudio } from '../../game/audio';
 import { useBattleCollisionAudio } from '../../game/useBattleCollisionAudio';
+import { useDynamicTopPadding } from '../../game/useDynamicTopPadding';
+import { DEV_URL_TOOLS_ENABLED, MONETIZATION_ENABLED } from '../../game/config';
 import { selectBattleCg, type CgOutcome } from '../../game/cgCatalog';
 import {
-  AD_OFFERS,
   advanceTimelineSave,
   clearSaveData,
   loadSaveData,
   writeSaveData,
-  type AdOfferDescriptor,
 } from '../../game/storage';
 import type { BattleState, GamePhase, SaveData, UnitRole } from '../../game/types';
 import {
@@ -40,14 +40,11 @@ import {
 import { CgGalleryModal } from './CgGalleryModal';
 import {
   ChaptersModal,
-  NoAdsPassModal,
   SettingsModal,
-  SimulatedAdModal,
   UpgradesModal,
 } from './StageAndUpgradeModals';
 import {
   BookOpen,
-  Crown,
   Pause,
   Play,
   RotateCcw,
@@ -61,10 +58,6 @@ import {
   Zap,
 } from 'lucide-react';
 
-interface InkfolkGameProps {
-  onOpenArtPitch: () => void;
-}
-
 const panelFrame = {
   backgroundColor: '#F9F3E6',
   color: '#3A2B23',
@@ -72,23 +65,17 @@ const panelFrame = {
   boxShadow: '0 3px 0 #3A2B23',
 };
 
-export function InkfolkGame({ onOpenArtPitch }: InkfolkGameProps) {
+export function InkfolkGame() {
   const [save, setSave] = useState<SaveData>(() => loadSaveData());
   const [selectedStageIdx, setSelectedStageIdx] = useState<number>(() =>
     Math.min(STAGES.length - 1, loadSaveData().highestUnlockedStageIdx)
   );
   const [phase, setPhase] = useState<GamePhase>('title');
   const [activeSubModal, setActiveSubModal] = useState<
-    'none' | 'chapters' | 'upgrades' | 'settings' | 'cgs' | 'noads'
+    'none' | 'chapters' | 'upgrades' | 'settings' | 'cgs'
   >('none');
   const [cgGalleryTab, setCgGalleryTab] = useState<CgOutcome>('victory');
   const [cgGalleryFocusId, setCgGalleryFocusId] = useState<string | undefined>(undefined);
-  const [pendingAd, setPendingAd] = useState<{
-    offer: AdOfferDescriptor;
-    onClaim: () => void;
-  } | null>(null);
-  const [claimedRunRewardAd, setClaimedRunRewardAd] = useState(false);
-  const [claimedSalvageAd, setClaimedSalvageAd] = useState(false);
   const [newlyUnlockedCgId, setNewlyUnlockedCgId] = useState<string | null>(null);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -169,8 +156,21 @@ export function InkfolkGame({ onOpenArtPitch }: InkfolkGameProps) {
     const unlockAudio = () => {
       gameAudio.unlock();
     };
+    const pauseActiveBattleIfNeeded = () => {
+      if (phaseRef.current === 'playing' && battleRef.current.phase === 'playing') {
+        phaseRef.current = 'paused';
+        setPhase('paused');
+      }
+    };
     const onVisibility = () => {
       gameAudio.setSuspendedByVisibility(document.hidden);
+      if (document.hidden) {
+        pauseActiveBattleIfNeeded();
+      }
+    };
+    const onPageHide = () => {
+      gameAudio.setSuspendedByVisibility(true);
+      pauseActiveBattleIfNeeded();
     };
     const onResumeSignal = () => {
       if (!document.hidden) {
@@ -190,6 +190,7 @@ export function InkfolkGame({ onOpenArtPitch }: InkfolkGameProps) {
       window.addEventListener(ev, unlockAudio, { capture: true, passive: true });
     }
     document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', onPageHide);
     window.addEventListener('pageshow', onResumeSignal);
     window.addEventListener('focus', onResumeSignal);
     return () => {
@@ -197,6 +198,7 @@ export function InkfolkGame({ onOpenArtPitch }: InkfolkGameProps) {
         window.removeEventListener(ev, unlockAudio, { capture: true });
       }
       document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pagehide', onPageHide);
       window.removeEventListener('pageshow', onResumeSignal);
       window.removeEventListener('focus', onResumeSignal);
       gameAudio.setMusicMode('silent');
@@ -319,8 +321,6 @@ export function InkfolkGame({ onOpenArtPitch }: InkfolkGameProps) {
       const nextBattle = createBattleState(stage, activeSave, extraFood, openingSurgeSeconds);
       battleRef.current = nextBattle;
       resetBattleCollisionAudio();
-      setClaimedRunRewardAd(false);
-      setClaimedSalvageAd(false);
       setNewlyUnlockedCgId(null);
       setDismissedTip(false);
       setActiveSubModal('none');
@@ -336,8 +336,9 @@ export function InkfolkGame({ onOpenArtPitch }: InkfolkGameProps) {
     [resetBattleCollisionAudio, syncHudFromBattle]
   );
 
-  // Support ?autostart=1
+  // Support ?autostart=1 strictly in local development builds
   useEffect(() => {
+    if (!DEV_URL_TOOLS_ENABLED) return;
     const params = new URLSearchParams(window.location.search);
     if (params.get('autostart') === '1') {
       startBattleForStage(selectedStageIdxRef.current, 0);
@@ -375,7 +376,9 @@ export function InkfolkGame({ onOpenArtPitch }: InkfolkGameProps) {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const freezeStatic = new URLSearchParams(window.location.search).get('freeze') === '1';
+    const freezeStatic =
+      DEV_URL_TOOLS_ENABLED &&
+      new URLSearchParams(window.location.search).get('freeze') === '1';
 
     let rafId = 0;
     let yieldTimer: number | null = null;
@@ -383,7 +386,9 @@ export function InkfolkGame({ onOpenArtPitch }: InkfolkGameProps) {
     let lastTime = performance.now();
     let hudTick = 0;
 
-    const isAutostart = new URLSearchParams(window.location.search).get('autostart') === '1';
+    const isAutostart =
+      DEV_URL_TOOLS_ENABLED &&
+      new URLSearchParams(window.location.search).get('autostart') === '1';
 
     // Seed ambient title battle preview when on Title screen
     if (!isAutostart && phaseRef.current === 'title' && battleRef.current.units.length === 0) {
@@ -664,20 +669,7 @@ export function InkfolkGame({ onOpenArtPitch }: InkfolkGameProps) {
     saveRef.current = nextSave;
     setSave(nextSave);
     gameAudio.trigger('evolve');
-
-    const launchTimeline = () => startBattleForStage(0, 0, nextSave);
-
-    if (!nextSave.adsRemoved && phase === 'victory' && currentStage.battle === 3) {
-      setPendingAd({
-        offer: AD_OFFERS.interstitial_post_battle,
-        onClaim: () => {
-          setPendingAd(null);
-          launchTimeline();
-        },
-      });
-    } else {
-      launchTimeline();
-    }
+    startBattleForStage(0, 0, nextSave);
   };
 
   const handleContinueNextStage = () => {
@@ -685,28 +677,43 @@ export function InkfolkGame({ onOpenArtPitch }: InkfolkGameProps) {
       handleAdvanceTimeline();
       return;
     }
-
-    const nextIdx = selectedStageIdx + 1;
-    const launchNext = () => startBattleForStage(nextIdx, 0);
-
-    // Interstitial ad slot at natural Chapter-end transitions (unless Remove Ads purchased)
-    if (!save.adsRemoved && currentStage.battle === 3) {
-      setPendingAd({
-        offer: AD_OFFERS.interstitial_post_battle,
-        onClaim: () => {
-          setPendingAd(null);
-          launchNext();
-        },
-      });
-    } else {
-      launchNext();
-    }
+    startBattleForStage(selectedStageIdx + 1, 0);
   };
+
+  // Dynamic defeat coaching message so new players know why they lost and how to power up
+  const defeatCoachingTip =
+    save.allyAgeIndex < currentStage.enemyAgeIndex && nextAge
+      ? save.coins >= currentAge.evolveCost
+        ? `Enemy Era (${AGES[currentStage.enemyAgeIndex].name}) outmatched your troops — evolve to ${nextAge.name} in Upgrades!`
+        : `Enemy Era (${AGES[currentStage.enemyAgeIndex].name}) is ahead. Spend salvaged coins on Food Speed or save ${currentAge.evolveCost} to evolve.`
+      : save.coins >= getFoodUpgradeCost(save.foodLevel) || save.coins >= getBaseUpgradeCost(save.baseLevel)
+        ? 'Your salvaged coins are ready — upgrade Food Speed or Base Health before retrying!'
+        : 'Tip: Save Food to send Oathblades + Longbows together, or deploy a 42-Food Giant to break heavy waves.';
+
+  const showFirstUpgradePulse =
+    phase === 'playing' &&
+    currentStage.chapter === 1 &&
+    hud.foodLevel === 1 &&
+    hud.coins >= foodUpCost;
+  const showFirstEvolvePulse =
+    phase === 'playing' &&
+    currentStage.chapter <= 2 &&
+    Boolean(nextAge) &&
+    hud.coins >= currentAge.evolveCost;
+
+  const dynamicTopPadding = useDynamicTopPadding();
+  const shellSafeAreaStyle = {
+    '--dynamic-top-padding': `${dynamicTopPadding}px`,
+  } as CSSProperties;
 
   return (
     <div className="min-h-dvh w-full bg-[#1C1612] flex items-center justify-center sm:p-4">
       {/* Vertical Portrait Mobile Shell */}
-      <div className="relative w-full sm:max-w-[430px] h-dvh sm:h-[780px] sm:max-h-[92dvh] sm:rounded-[32px] sm:border-[6px] sm:border-[#2E241E] bg-[#F3ECE0] shadow-[0_24px_64px_rgba(0,0,0,0.6)] overflow-hidden select-none">
+      <div
+        data-dynamic-top-padding={dynamicTopPadding}
+        style={shellSafeAreaStyle}
+        className="safe-shell relative w-full sm:max-w-[430px] h-dvh sm:h-[780px] sm:max-h-[92dvh] sm:rounded-[32px] sm:border-[6px] sm:border-[#2E241E] bg-[#F3ECE0] shadow-[0_24px_64px_rgba(0,0,0,0.6)] overflow-hidden select-none"
+      >
         {/* Live 60fps Watercolor Canvas */}
         <canvas
           ref={canvasRef}
@@ -735,21 +742,6 @@ export function InkfolkGame({ onOpenArtPitch }: InkfolkGameProps) {
               </div>
 
               <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  data-testid="title-no-ads-btn"
-                  onClick={() => setActiveSubModal('noads')}
-                  aria-label="No-Ads Pass"
-                  className="h-10 px-2.5 rounded-lg flex items-center gap-1 text-xs font-extrabold cursor-pointer"
-                  style={{
-                    ...panelFrame,
-                    backgroundColor: save.adsRemoved ? '#E1ECE8' : '#FFF5D9',
-                    color: save.adsRemoved ? '#2E6F7E' : '#7D4B09',
-                  }}
-                >
-                  <Crown className="w-3.5 h-3.5 text-[#C98A2C] shrink-0" />
-                  <span>{save.adsRemoved ? 'VIP' : 'No-Ads'}</span>
-                </button>
                 <button
                   type="button"
                   onClick={handleToggleSound}
@@ -839,7 +831,7 @@ export function InkfolkGame({ onOpenArtPitch }: InkfolkGameProps) {
               </div>
 
               <p className="text-center text-[11px] font-semibold text-[#F9F3E6] drop-shadow-[0_1px_2px_rgba(0,0,0,0.7)]">
-                Rally Royal Vanguards · Each knight cleaves enemy hordes · Enter to start
+                Rally Royal Vanguards · Save Food to push in squads
               </p>
             </div>
           </div>
@@ -1093,7 +1085,9 @@ export function InkfolkGame({ onOpenArtPitch }: InkfolkGameProps) {
                   type="button"
                   disabled={hud.coins < foodUpCost}
                   onClick={handleBattleFoodUpgrade}
-                  className="py-1.5 px-2 rounded-lg flex items-center justify-between text-[11px] font-bold cursor-pointer active:translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className={`py-1.5 px-2 rounded-lg flex items-center justify-between text-[11px] font-bold cursor-pointer active:translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed ${
+                    showFirstUpgradePulse ? 'ring-2 ring-[#E9BA58] ring-offset-1 ring-offset-[#F3ECE0]' : ''
+                  }`}
                   style={panelFrame}
                 >
                   <span className="truncate">Food Lv.{hud.foodLevel}</span>
@@ -1115,7 +1109,9 @@ export function InkfolkGame({ onOpenArtPitch }: InkfolkGameProps) {
                   type="button"
                   disabled={!nextAge || hud.coins < currentAge.evolveCost}
                   onClick={handleBattleEvolveAge}
-                  className="py-1.5 px-2 rounded-lg flex items-center justify-center gap-1 text-[11px] font-extrabold cursor-pointer active:translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className={`py-1.5 px-2 rounded-lg flex items-center justify-center gap-1 text-[11px] font-extrabold cursor-pointer active:translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed ${
+                    showFirstEvolvePulse ? 'ring-2 ring-[#E9BA58] ring-offset-1 ring-offset-[#F3ECE0]' : ''
+                  }`}
                   style={{
                     ...panelFrame,
                     backgroundColor:
@@ -1221,7 +1217,7 @@ export function InkfolkGame({ onOpenArtPitch }: InkfolkGameProps) {
                         </span>
                       )}
                       <UnitBadgeSvg role={role} />
-                      <span className="text-xs font-extrabold leading-tight truncate max-w-full">
+                      <span className="text-[11px] font-extrabold leading-[1.12] text-center max-w-full break-words line-clamp-2 min-h-[24px] flex items-center justify-center">
                         {unit.name}
                       </span>
                       <span
@@ -1382,54 +1378,7 @@ export function InkfolkGame({ onOpenArtPitch }: InkfolkGameProps) {
                 </div>
               </div>
 
-              {/* M1 Rewarded Video / No-Ads VIP Instant Claim: Double Victory Spoils */}
-              {!claimedRunRewardAd && (() => {
-                const bonus = Math.max(10, hud.coinsEarned);
-                const applyDoubleCoins = () => {
-                  gameAudio.trigger('upgrade');
-                  battleRef.current.coins += bonus;
-                  setSave((prev) => ({ ...prev, coins: prev.coins + bonus }));
-                  setHud((prev) => ({
-                    ...prev,
-                    coins: prev.coins + bonus,
-                    coinsEarned: prev.coinsEarned + bonus,
-                  }));
-                  setClaimedRunRewardAd(true);
-                  setPendingAd(null);
-                };
-                return (
-                  <button
-                    type="button"
-                    data-testid="victory-double-coins-btn"
-                    onClick={() => {
-                      if (save.adsRemoved) {
-                        applyDoubleCoins();
-                      } else {
-                        setPendingAd({
-                          offer: AD_OFFERS.victory_double_coins,
-                          onClaim: applyDoubleCoins,
-                        });
-                      }
-                    }}
-                    className={`w-full py-2 px-3 rounded-xl border-2 border-[#3A2B23] text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer ${
-                      save.adsRemoved
-                        ? 'bg-[#FFF3CC] text-[#7D4B09]'
-                        : 'bg-[#2E6F7E] text-[#FFFDF7]'
-                    }`}
-                  >
-                    {save.adsRemoved ? (
-                      <Crown className="w-3.5 h-3.5 text-[#C98A2C]" />
-                    ) : (
-                      <Sparkles className="w-3.5 h-3.5" />
-                    )}
-                    <span>
-                      {save.adsRemoved
-                        ? `No-Ads Pass · Instant +${bonus} Bonus Coins`
-                        : `Watch Ad · Double Coins (+${bonus})`}
-                    </span>
-                  </button>
-                );
-              })()}
+              {MONETIZATION_ENABLED && null}
 
               <div className="space-y-1.5">
                 <button
@@ -1559,97 +1508,15 @@ export function InkfolkGame({ onOpenArtPitch }: InkfolkGameProps) {
                 </span>
               </div>
 
-              {/* M1 Post-Defeat Rescue Slots (Zero Pre-Battle Ads; Instant-Claim with No-Ads Pass) */}
+              {/* Actionable Defeat Tactical Coaching */}
+              <div
+                data-testid="defeat-coaching-tip"
+                className="px-3 py-2 rounded-lg bg-[#FFF8E6] border border-[#C98A2C]/70 text-left text-[11px] font-semibold text-[#5C493C] leading-snug"
+              >
+                {defeatCoachingTip}
+              </div>
+
               <div className="space-y-1.5">
-                {!claimedSalvageAd && (() => {
-                  const salvageBonus = Math.max(8, hud.coinsEarned);
-                  const applyDoubleSalvage = () => {
-                    gameAudio.trigger('upgrade');
-                    battleRef.current.coins += salvageBonus;
-                    setSave((prev) => ({ ...prev, coins: prev.coins + salvageBonus }));
-                    setHud((prev) => ({
-                      ...prev,
-                      coins: prev.coins + salvageBonus,
-                      coinsEarned: prev.coinsEarned + salvageBonus,
-                    }));
-                    setClaimedSalvageAd(true);
-                    setPendingAd(null);
-                  };
-                  return (
-                    <button
-                      type="button"
-                      data-testid="defeat-double-salvage-btn"
-                      onClick={() => {
-                        if (save.adsRemoved) {
-                          applyDoubleSalvage();
-                        } else {
-                          setPendingAd({
-                            offer: AD_OFFERS.defeat_double_coins,
-                            onClaim: applyDoubleSalvage,
-                          });
-                        }
-                      }}
-                      className={`w-full py-2 px-3 rounded-xl border-2 border-[#3A2B23] text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer ${
-                        save.adsRemoved
-                          ? 'bg-[#FFF3CC] text-[#7D4B09]'
-                          : 'bg-[#3A2B23] text-[#FFFDF7]'
-                      }`}
-                    >
-                      {save.adsRemoved ? (
-                        <Crown className="w-3.5 h-3.5 text-[#C98A2C]" />
-                      ) : (
-                        <Sparkles className="w-3.5 h-3.5 text-[#E9BA58]" />
-                      )}
-                      <span>
-                        {save.adsRemoved
-                          ? `No-Ads Pass · Instant +${salvageBonus} Salvage Coins`
-                          : `Watch Ad · Double Salvage (+${salvageBonus} Coins)`}
-                      </span>
-                    </button>
-                  );
-                })()}
-
-                {!claimedRunRewardAd && (() => {
-                  const launchComebackRetry = () => {
-                    gameAudio.trigger('upgrade');
-                    setClaimedRunRewardAd(true);
-                    setPendingAd(null);
-                    startBattleForStage(selectedStageIdx, 18, undefined, 15);
-                  };
-                  return (
-                    <button
-                      type="button"
-                      data-testid="defeat-comeback-surge-btn"
-                      onClick={() => {
-                        if (save.adsRemoved) {
-                          launchComebackRetry();
-                        } else {
-                          setPendingAd({
-                            offer: AD_OFFERS.defeat_bonus_food_start,
-                            onClaim: launchComebackRetry,
-                          });
-                        }
-                      }}
-                      className={`w-full py-2 px-3 rounded-xl border-2 border-[#3A2B23] text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer ${
-                        save.adsRemoved
-                          ? 'bg-[#FFF3CC] text-[#7D4B09]'
-                          : 'bg-[#2E6F7E] text-[#FFFDF7]'
-                      }`}
-                    >
-                      {save.adsRemoved ? (
-                        <Zap className="w-3.5 h-3.5 text-[#C98A2C] fill-current" />
-                      ) : (
-                        <Zap className="w-3.5 h-3.5" />
-                      )}
-                      <span>
-                        {save.adsRemoved
-                          ? 'No-Ads Pass · Free Retry (+18 Food & 15s Surge)'
-                          : 'Watch Ad · Retry (+18 Food & 15s ×1.5 Surge)'}
-                      </span>
-                    </button>
-                  );
-                })()}
-
                 <button
                   type="button"
                   data-start="true"
@@ -1658,18 +1525,29 @@ export function InkfolkGame({ onOpenArtPitch }: InkfolkGameProps) {
                 >
                   Try Again
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const fresh = createBattleState(currentStage, save, 0);
-                    seedTitleShowcase(fresh);
-                    battleRef.current = fresh;
-                    setPhase('title');
-                  }}
-                  className="w-full py-1.5 rounded-xl border border-[#3A2B23]/40 text-xs font-bold text-[#7D6A5C] cursor-pointer"
-                >
-                  Title Screen
-                </button>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    data-testid="defeat-open-upgrades-btn"
+                    onClick={() => setActiveSubModal('upgrades')}
+                    className="py-2 px-2 rounded-xl border-2 border-[#3A2B23] bg-[#2E6F7E] text-[#FFFDF7] text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <TrendingUp className="w-3.5 h-3.5 shrink-0" />
+                    <span>Upgrades ({save.coins})</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const fresh = createBattleState(currentStage, save, 0);
+                      seedTitleShowcase(fresh);
+                      battleRef.current = fresh;
+                      setPhase('title');
+                    }}
+                    className="py-2 rounded-xl border border-[#3A2B23]/40 bg-[#EFE5D1] text-xs font-bold text-[#3A2B23] cursor-pointer"
+                  >
+                    Title Screen
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -1740,9 +1618,6 @@ export function InkfolkGame({ onOpenArtPitch }: InkfolkGameProps) {
             onToggleHaptics={() =>
               setSave((prev) => ({ ...prev, hapticsEnabled: !prev.hapticsEnabled }))
             }
-            onToggleRemoveAds={() =>
-              setSave((prev) => ({ ...prev, adsRemoved: !prev.adsRemoved }))
-            }
             onResetSave={() => {
               const clearedSave = clearSaveData();
               saveRef.current = clearedSave;
@@ -1757,10 +1632,6 @@ export function InkfolkGame({ onOpenArtPitch }: InkfolkGameProps) {
               phaseRef.current = 'title';
               setPhase('title');
             }}
-            onOpenArtPitch={() => {
-              setActiveSubModal('none');
-              onOpenArtPitch();
-            }}
             onClose={() => setActiveSubModal('none')}
           />
         )}
@@ -1771,30 +1642,6 @@ export function InkfolkGame({ onOpenArtPitch }: InkfolkGameProps) {
             initialTab={cgGalleryTab}
             initialCgId={cgGalleryFocusId}
             onClose={() => setActiveSubModal('none')}
-          />
-        )}
-
-        {activeSubModal === 'noads' && (
-          <NoAdsPassModal
-            adsRemoved={save.adsRemoved}
-            onToggleRemoveAds={() => {
-              gameAudio.trigger('upgrade');
-              setSave((prev) => ({ ...prev, adsRemoved: !prev.adsRemoved }));
-            }}
-            onClose={() => setActiveSubModal('none')}
-          />
-        )}
-
-        {pendingAd && (
-          <SimulatedAdModal
-            offer={pendingAd.offer}
-            onComplete={pendingAd.onClaim}
-            onUnlockNoAds={() => {
-              gameAudio.trigger('evolve');
-              setSave((prev) => ({ ...prev, adsRemoved: true }));
-              pendingAd.onClaim();
-            }}
-            onCancel={() => setPendingAd(null)}
           />
         )}
       </div>

@@ -1,14 +1,21 @@
 @import "tailwindcss";
 
 :root {
-  --safe-top: env(safe-area-inset-top, 0px);
+  --dynamic-top-padding: 0px;
+  --safe-top: max(env(safe-area-inset-top, 0px), var(--dynamic-top-padding, 0px));
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
 }
 
+.safe-shell {
+  --safe-top: max(env(safe-area-inset-top, 0px), var(--dynamic-top-padding, 0px));
+}
+
 @media (min-width: 640px) {
-  :root {
+  :root,
+  .safe-shell {
+    --dynamic-top-padding: 0px;
     --safe-top: 0px;
     --safe-bottom: 0px;
     --safe-left: 0px;
@@ -25,7 +32,7 @@
   }
 
   body {
-    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
   }
 }
 
@@ -51,15 +58,15 @@
 }
 
 .font-display-comic {
-  font-family: 'Antonio', 'Plus Jakarta Sans', sans-serif;
+  font-family: 'Avenir Next Condensed', 'Roboto Condensed', 'Arial Narrow', -apple-system, sans-serif;
 }
 
 .font-display-serif {
-  font-family: 'Fraunces', Georgia, serif;
+  font-family: 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Georgia, 'Times New Roman', serif;
 }
 
 .font-mono-num {
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
   font-variant-numeric: tabular-nums;
 }
 

@@ -281,7 +281,7 @@ test('in-battle food and base upgrades spend coins and immediately boost stats',
 });
 
 test('evolving age unlocks next tier Royal Vanguards and boosts base HP', () => {
-  const save = { ...DEFAULT_SAVE, coins: 60 };
+  const save = { ...DEFAULT_SAVE, coins: AGES[0].evolveCost + 15 };
   const state = createBattleState(STAGES[0], save);
   const oldMaxHp = state.allyBaseMaxHp;
 

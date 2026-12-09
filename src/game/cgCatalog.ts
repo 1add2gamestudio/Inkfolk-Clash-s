@@ -92,7 +92,7 @@ export const DEFEAT_CGS: BattleCgSpec[] = [
     triggerRule: 'Fall in battle after dealing more than 40% damage to the enemy tower',
     caption: 'The enemy wall cracked beneath your vanguard assault—one more knight will break it open.',
     directorNote:
-      'High-tension near-miss tableau framing a fractured fortress wall and lone golden arrow in ember light, directly motivating the "+12 Starting Food" comeback retry.',
+      'High-tension near-miss tableau framing a fractured fortress wall and lone golden arrow in ember light, motivating an immediate tactical retry.',
     imagePath: defeatInchesShortImg,
   },
   {
