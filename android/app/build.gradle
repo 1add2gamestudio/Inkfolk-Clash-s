@@ -4,7 +4,7 @@ android {
     namespace = "com.inkfolkclash.game"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.inkfolkclash.game"
+        applicationId "com.oneaddtwo.inkfolkclash"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1

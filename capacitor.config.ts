@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'com.inkfolkclash.game',
+  appId: 'com.oneaddtwo.inkfolkclash',
   appName: 'Inkfolk Clash',
   webDir: 'dist',
   backgroundColor: '#F3ECE0',

@@ -6,6 +6,28 @@
 
 ---
 
+## 2026-12-10 · 双商店上架工程化（包名标准化、签名 AAB、iOS 工程）
+
+**提交人**：Muse（上架流水线，经仓库所有者确认）
+**影响范围**：只动打包/上架配置，**没有改任何玩法、数值和画面代码**。
+
+### 为什么改
+
+游戏准备上架 Google Play 与 App Store。测试期包名 `com.inkfolkclash.game` 从未提交过任何商店，现统一为组织标准包名；同时补齐签名发布包构建与 iOS 原生工程。
+
+### 具体改了什么
+
+1. **包名标准化**：`capacitor.config.ts` 的 `appId` 与 `android/app/build.gradle` 的 `applicationId` 改为 `com.oneaddtwo.inkfolkclash`（`namespace` 与 Java 包名保持 `com.inkfolkclash.game` 不动，不影响运行）。
+2. **签名 AAB**：`.github/workflows/build-android-apk.yml` 新增「Build Signed Release AAB」步骤（非 PR 构建时执行）：versionCode 自动取 GitHub run number，用仓库 Secrets（`KEYSTORE_BASE64` / `STORE_PASSWORD` / `KEY_PASSWORD`）解码上传密钥并以 jarsigner 签名，产物 `InkfolkClash-release-vc<run>.aab` 随 debug APK 一起发布到 `latest-apk`。密钥本体不在仓库里，由上架方保管。
+3. **iOS 工程**：新增 `ios/`（Capacitor 8.6.3，`@capacitor/ios` 已加入 `package.json` 依赖）：bundle ID 与安卓包名一致 `com.oneaddtwo.inkfolkclash`，仅 iPhone、仅竖屏，`Info.plist` 已预置 `ITSAppUsesNonExemptEncryption=false`，App 图标已放入素材目录。
+
+### 被覆盖了怎么办
+
+- 若 AI Studio 同步时把 `appId` 改回 `com.inkfolkclash.game`，打包前务必改回 `com.oneaddtwo.inkfolkclash`——商店档案与这个包名绑定，改回去向的包无法上传更新。
+- `ios/` 目录与工作流的 AAB 步骤属于上架基础设施，不要删除；删掉后需要重新生成并重新配置签名。
+
+---
+
 ## 2026-11-22 · 图片改用 import 引用（提交 `0846463`）
 
 **提交人**：binw31103-dev（官网组）
