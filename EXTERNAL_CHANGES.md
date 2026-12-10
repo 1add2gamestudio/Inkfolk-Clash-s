@@ -6,6 +6,28 @@
 
 ---
 
+## 2026-12-10 · 应用图标更换为「双骑士对垒」版
+
+**提交人**：Muse（经仓库所有者确认）
+**影响范围**：只换图标资源，**没有改任何玩法、数值和画面代码**。
+
+### 为什么改
+
+仓库所有者在上架前确认：正式图标使用「双骑士对垒」版（金骑士持剑 vs 黑骑士持矛，米色纸面底），不用蓝骑士版。这张图此前只存在于本地备份（Mac 上的 `_inkfolk-本地改动备份-20261126/icon_1024.png`，2026-11-24），从未提交进仓库，本次正式入库。
+
+### 具体改了什么
+
+- `assets/appstore-icon-1024.png`、`assets/icon-only.png`：换成双骑士 1024 原图。
+- `public/icon-512.png`、`icon-192.png`、`apple-touch-icon.png`、`favicon.png`、`favicon-32x32.png`：由原图等比缩放生成。
+- `ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png`：换成双骑士 1024。
+- `android/app/src/main/res/mipmap-*` 的 `ic_launcher` / `ic_launcher_round` / `ic_launcher_foreground` 全部重新生成；`values/ic_launcher_background.xml` 的自适应图标背景色改为 `#EBDCBE`（与图标纸面底色一致）。
+
+### 被覆盖了怎么办
+
+若 AI Studio 重新生成图标把蓝骑士带回来，以 `assets/appstore-icon-1024.png` 里的双骑士图为准，重新生成各尺寸即可；两个商店后台的图标也要同步替换。
+
+---
+
 ## 2026-12-10 · 双商店上架工程化（包名标准化、签名 AAB、iOS 工程）
 
 **提交人**：Muse（上架流水线，经仓库所有者确认）
