@@ -18,36 +18,51 @@ export const DEFAULT_SAVE: SaveData = {
   claimedAchievementIds: [],
 };
 
+export function sanitizeSaveData(rawValue: unknown): SaveData {
+  if (!rawValue || typeof rawValue !== 'object' || Array.isArray(rawValue)) {
+    return { ...DEFAULT_SAVE };
+  }
+  const parsed = rawValue as Partial<SaveData>;
+  const clampInt = (val: unknown, fallback: number, min: number, max?: number): number => {
+    const n = Math.floor(Number(val));
+    if (!Number.isFinite(n)) return fallback;
+    const lower = Math.max(min, n);
+    return max !== undefined ? Math.min(max, lower) : lower;
+  };
+  const cleanStringList = (val: unknown): string[] => {
+    if (!Array.isArray(val)) return [];
+    const unique = new Set<string>();
+    for (const item of val) {
+      if (typeof item === 'string' && item.trim().length > 0) {
+        unique.add(item);
+      }
+    }
+    return Array.from(unique);
+  };
+
+  return {
+    ...DEFAULT_SAVE,
+    timeline: clampInt(parsed.timeline, 1, 1, 999),
+    highestUnlockedStageIdx: clampInt(parsed.highestUnlockedStageIdx, 0, 0, 14),
+    coins: clampInt(parsed.coins, 0, 0, 9999999),
+    foodLevel: clampInt(parsed.foodLevel, 1, 1, 99),
+    baseLevel: clampInt(parsed.baseLevel, 1, 1, 99),
+    allyAgeIndex: clampInt(parsed.allyAgeIndex, 0, 0, 4),
+    soundEnabled: typeof parsed.soundEnabled === 'boolean' ? parsed.soundEnabled : true,
+    hapticsEnabled: typeof parsed.hapticsEnabled === 'boolean' ? parsed.hapticsEnabled : true,
+    adsRemoved: typeof parsed.adsRemoved === 'boolean' ? parsed.adsRemoved : false,
+    seenGroupTip: typeof parsed.seenGroupTip === 'boolean' ? parsed.seenGroupTip : false,
+    clearedStageIds: cleanStringList(parsed.clearedStageIds),
+    unlockedCgIds: cleanStringList(parsed.unlockedCgIds),
+    claimedAchievementIds: cleanStringList(parsed.claimedAchievementIds),
+  };
+}
+
 export function loadSaveData(): SaveData {
   try {
     const raw = window.localStorage.getItem(SAVE_KEY);
     if (!raw) return { ...DEFAULT_SAVE };
-    const parsed = JSON.parse(raw) as Partial<SaveData>;
-    const clampInt = (val: unknown, fallback: number, min: number, max?: number): number => {
-      const n = Math.floor(Number(val));
-      if (!Number.isFinite(n)) return fallback;
-      const lower = Math.max(min, n);
-      return max !== undefined ? Math.min(max, lower) : lower;
-    };
-    return {
-      ...DEFAULT_SAVE,
-      ...parsed,
-      timeline: clampInt(parsed.timeline, 1, 1),
-      highestUnlockedStageIdx: clampInt(parsed.highestUnlockedStageIdx, 0, 0, 14),
-      coins: clampInt(parsed.coins, 0, 0),
-      foodLevel: clampInt(parsed.foodLevel, 1, 1),
-      baseLevel: clampInt(parsed.baseLevel, 1, 1),
-      allyAgeIndex: clampInt(parsed.allyAgeIndex, 0, 0, 4),
-      soundEnabled: typeof parsed.soundEnabled === 'boolean' ? parsed.soundEnabled : true,
-      hapticsEnabled: typeof parsed.hapticsEnabled === 'boolean' ? parsed.hapticsEnabled : true,
-      adsRemoved: typeof parsed.adsRemoved === 'boolean' ? parsed.adsRemoved : false,
-      seenGroupTip: typeof parsed.seenGroupTip === 'boolean' ? parsed.seenGroupTip : false,
-      clearedStageIds: Array.isArray(parsed.clearedStageIds) ? parsed.clearedStageIds : [],
-      unlockedCgIds: Array.isArray(parsed.unlockedCgIds) ? parsed.unlockedCgIds : [],
-      claimedAchievementIds: Array.isArray(parsed.claimedAchievementIds)
-        ? parsed.claimedAchievementIds
-        : [],
-    };
+    return sanitizeSaveData(JSON.parse(raw));
   } catch {
     return { ...DEFAULT_SAVE };
   }
@@ -81,44 +96,3 @@ export function clearSaveData(): SaveData {
   }
   return { ...DEFAULT_SAVE };
 }
-
-// SDK Adapter Interfaces (Pre-wired placeholders for future Ad & IAP SDKs)
-export type AdPlacement =
-  | 'victory_double_coins'
-  | 'defeat_double_coins'
-  | 'defeat_bonus_food_start'
-  | 'interstitial_post_battle';
-
-export interface AdOfferDescriptor {
-  placement: AdPlacement;
-  title: string;
-  rewardLabel: string;
-  kind: 'rewarded' | 'interstitial';
-}
-
-export const AD_OFFERS: Record<AdPlacement, AdOfferDescriptor> = {
-  victory_double_coins: {
-    placement: 'victory_double_coins',
-    title: 'Double Victory Spoils',
-    rewardLabel: '+100% Bonus Coins',
-    kind: 'rewarded',
-  },
-  defeat_double_coins: {
-    placement: 'defeat_double_coins',
-    title: 'Double Salvage Spoils',
-    rewardLabel: '+100% Salvaged Coins for Tribe Upgrades',
-    kind: 'rewarded',
-  },
-  defeat_bonus_food_start: {
-    placement: 'defeat_bonus_food_start',
-    title: 'Comeback Supply Crate',
-    rewardLabel: 'Retry with +18 Food & 15s ×1.5 Food Surge',
-    kind: 'rewarded',
-  },
-  interstitial_post_battle: {
-    placement: 'interstitial_post_battle',
-    title: 'Sponsored Break (Interstitial Slot)',
-    rewardLabel: 'Removed permanently with No-Ads Pass',
-    kind: 'interstitial',
-  },
-};

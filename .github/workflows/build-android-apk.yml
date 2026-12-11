@@ -98,6 +98,29 @@ jobs:
           chmod +x android/gradlew
           ./android/gradlew -p android assembleDebug --no-daemon
 
+      - name: Build Signed Release AAB (Play upload)
+        if: github.event_name != 'pull_request'
+        id: aab
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          sed -i "s/versionCode [0-9]*/versionCode ${{ github.run_number }}/" android/app/build.gradle
+          grep -n "versionCode" android/app/build.gradle
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          ./android/gradlew -p android bundleRelease --no-daemon
+          AAB_IN="android/app/build/outputs/bundle/release/app-release.aab"
+          jarsigner -sigalg SHA256withRSA -digestalg SHA-256 \
+            -keystore "$RUNNER_TEMP/upload.jks" -storepass "$STORE_PASSWORD" -keypass "$KEY_PASSWORD" \
+            "$AAB_IN" upload
+          jarsigner -verify "$AAB_IN"
+          mkdir -p dist-apk
+          AAB_NAME="InkfolkClash-release-vc${{ github.run_number }}.aab"
+          cp "$AAB_IN" "dist-apk/${AAB_NAME}"
+          echo "aab_path=dist-apk/${AAB_NAME}" >> "$GITHUB_OUTPUT"
+          ls -la dist-apk/
+
       - name: Prepare named APK file
         id: apk
         env:
@@ -170,4 +193,6 @@ jobs:
             自动构建的最新可安装 APK（来源分支 `${{ github.ref_name }}`，提交 `${{ github.sha }}`，构建编号 #${{ github.run_number }}）。
 
             直接下载下方 APK 到安卓手机安装即可（debug 签名，需允许未知来源）。
-          files: ${{ steps.apk.outputs.apk_path }}
+          files: |
+            ${{ steps.apk.outputs.apk_path }}
+            ${{ steps.aab.outputs.aab_path }}

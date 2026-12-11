@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   AGES,
   STAGES,
@@ -9,10 +9,23 @@ import {
   getTimelineAllyMult,
   getTimelineEnemyMult,
 } from '../../game/content';
-import type { AdOfferDescriptor } from '../../game/storage';
+import { APP_VERSION, STUDIO_NAME, SUPPORT_EMAIL } from '../../game/config';
 import type { SaveData } from '../../game/types';
 import { FlorinCoinIcon } from './GameIcons';
-import { Check, Crown, Lock, Palette, RotateCcw, Shield, Sparkles, TrendingUp, Volume2, VolumeX, X, Zap } from 'lucide-react';
+import {
+  BookOpen,
+  Check,
+  ChevronLeft,
+  FileText,
+  Lock,
+  RotateCcw,
+  Shield,
+  Sparkles,
+  TrendingUp,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react';
 
 const cardStyle = {
   backgroundColor: '#F9F3E6',
@@ -40,12 +53,12 @@ export function ChaptersModal({
 
   return (
     <div
-      className="absolute inset-0 z-40 bg-[#231914]/65 flex items-center justify-center p-4"
+      className="absolute inset-0 z-40 bg-[#231914]/65 flex items-center justify-center safe-modal-overlay"
       role="dialog"
       aria-modal="true"
       aria-label="Select Chapter and Battle"
     >
-      <div className="w-full max-h-[90%] flex flex-col rounded-xl p-3.5" style={cardStyle}>
+      <div className="w-full max-h-full flex flex-col rounded-xl p-3.5" style={cardStyle}>
         <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#3A2B23]/20">
           <div>
             <h2 className="font-display-serif text-lg font-extrabold leading-tight">
@@ -175,12 +188,12 @@ export function UpgradesModal({
 
   return (
     <div
-      className="absolute inset-0 z-40 bg-[#231914]/65 flex items-center justify-center p-4"
+      className="absolute inset-0 z-40 bg-[#231914]/65 flex items-center justify-center safe-modal-overlay"
       role="dialog"
       aria-modal="true"
       aria-label="Tribe Upgrades"
     >
-      <div className="w-full rounded-xl p-4 space-y-3" style={cardStyle}>
+      <div className="w-full max-h-full overflow-y-auto rounded-xl p-4 space-y-3" style={cardStyle}>
         <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[#3A2B23]/20">
           <div>
             <h2 className="font-display-serif text-xl font-extrabold">Tribe Workshop</h2>
@@ -284,319 +297,192 @@ export function SettingsModal({
   save,
   onToggleSound,
   onToggleHaptics,
-  onToggleRemoveAds,
   onResetSave,
-  onOpenArtPitch,
   onClose,
 }: {
   save: SaveData;
   onToggleSound: () => void;
   onToggleHaptics: () => void;
-  onToggleRemoveAds: () => void;
   onResetSave: () => void;
-  onOpenArtPitch: () => void;
   onClose: () => void;
 }) {
   const [confirmReset, setConfirmReset] = useState(false);
+  const [subView, setSubView] = useState<'main' | 'guide' | 'privacy'>('main');
 
   return (
     <div
-      className="absolute inset-0 z-50 bg-[#231914]/70 flex items-center justify-center p-4"
+      className="absolute inset-0 z-50 bg-[#231914]/70 flex items-center justify-center safe-modal-overlay"
       role="dialog"
       aria-modal="true"
       aria-label="Game Settings"
     >
-      <div className="w-full rounded-xl p-4 space-y-3" style={cardStyle}>
+      <div className="w-full max-h-full overflow-y-auto rounded-xl p-4 space-y-3" style={cardStyle}>
         <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[#3A2B23]/20">
-          <h2 className="font-display-serif text-xl font-extrabold">Settings</h2>
+          <div className="flex items-center gap-1.5 min-w-0">
+            {subView !== 'main' && (
+              <button
+                type="button"
+                onClick={() => setSubView('main')}
+                aria-label="Back to settings"
+                className="w-8 h-8 rounded-lg border-2 border-[#3A2B23] bg-[#EFE5D1] flex items-center justify-center cursor-pointer shrink-0"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+            )}
+            <h2 className="font-display-serif text-xl font-extrabold truncate">
+              {subView === 'main'
+                ? 'Settings'
+                : subView === 'guide'
+                  ? 'How to Play'
+                  : 'Privacy Policy'}
+            </h2>
+          </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close settings"
-            className="w-9 h-9 rounded-lg border-2 border-[#3A2B23] bg-[#EFE5D1] flex items-center justify-center cursor-pointer"
+            className="w-9 h-9 rounded-lg border-2 border-[#3A2B23] bg-[#EFE5D1] flex items-center justify-center cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="space-y-2.5 text-sm">
-          <button
-            type="button"
-            onClick={onToggleSound}
-            className="w-full p-3 rounded-lg border border-[#3A2B23]/30 bg-[#F2E9D5] flex items-center justify-between cursor-pointer"
-          >
-            <span className="flex items-center gap-2 font-bold">
-              {save.soundEnabled ? (
-                <Volume2 className="w-4 h-4 text-[#2E6F7E]" />
-              ) : (
-                <VolumeX className="w-4 h-4 text-[#7D6A5C]" />
-              )}
-              Sound Effects
-            </span>
-            <span className="text-xs font-extrabold uppercase text-[#2E6F7E]">
-              {save.soundEnabled ? 'On' : 'Off'}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onToggleHaptics}
-            className="w-full p-3 rounded-lg border border-[#3A2B23]/30 bg-[#F2E9D5] flex items-center justify-between cursor-pointer"
-          >
-            <span className="font-bold">Vibration Feedback</span>
-            <span className="text-xs font-extrabold uppercase text-[#2E6F7E]">
-              {save.hapticsEnabled ? 'On' : 'Off'}
-            </span>
-          </button>
-
-          {/* Store IAP Placeholder: No-Ads Pass */}
-          <button
-            type="button"
-            data-testid="settings-remove-ads-btn"
-            onClick={onToggleRemoveAds}
-            className={`w-full p-3 rounded-lg border-2 flex items-center justify-between gap-2 cursor-pointer ${
-              save.adsRemoved
-                ? 'border-[#2E6F7E] bg-[#E1ECE8]'
-                : 'border-[#3A2B23] bg-[#FFF5D9]'
-            }`}
-          >
-            <div className="text-left min-w-0">
-              <div className="flex items-center gap-1.5 font-extrabold text-sm">
-                <Crown className="w-4 h-4 text-[#C98A2C] shrink-0" />
-                <span>{save.adsRemoved ? 'No-Ads Pass Active' : 'No-Ads Pass'}</span>
-              </div>
-              <div className="text-[11px] text-[#6B584B] leading-snug mt-0.5">
-                {save.adsRemoved
-                  ? 'All breaks removed · Instant-claim Double Coins, Salvage & Surge'
-                  : 'Zero breaks + instant-claim all post-battle & comeback rewards'}
-              </div>
-            </div>
-            <span className="px-2.5 py-1 rounded border border-[#3A2B23] bg-[#C98A2C] text-[#FFFDF7] text-xs font-extrabold shrink-0">
-              {save.adsRemoved ? 'Active' : '$2.99'}
-            </span>
-          </button>
-
-          {/* Preserved Step 1 6-Style Art Pitch Gallery */}
-          <button
-            type="button"
-            onClick={onOpenArtPitch}
-            className="w-full p-3 rounded-lg border border-[#3A2B23]/30 bg-[#F2E9D5] flex items-center justify-between cursor-pointer"
-          >
-            <span className="flex items-center gap-2 font-bold">
-              <Palette className="w-4 h-4 text-[#A4423C]" />
-              Art Direction Gallery (6 Styles)
-            </span>
-            <span className="text-xs font-bold text-[#7D6A5C]">View</span>
-          </button>
-
-          {/* Reset Save */}
-          {!confirmReset ? (
+        {subView === 'main' && (
+          <div className="space-y-2.5 text-sm">
             <button
               type="button"
-              onClick={() => setConfirmReset(true)}
-              className="w-full p-2.5 rounded-lg border border-[#A4423C]/40 text-[#A4423C] text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+              onClick={onToggleSound}
+              className="w-full p-3 rounded-lg border border-[#3A2B23]/30 bg-[#F2E9D5] flex items-center justify-between cursor-pointer"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>Reset Progress</span>
+              <span className="flex items-center gap-2 font-bold">
+                {save.soundEnabled ? (
+                  <Volume2 className="w-4 h-4 text-[#2E6F7E]" />
+                ) : (
+                  <VolumeX className="w-4 h-4 text-[#7D6A5C]" />
+                )}
+                Sound Effects &amp; Music
+              </span>
+              <span className="text-xs font-extrabold uppercase text-[#2E6F7E]">
+                {save.soundEnabled ? 'On' : 'Off'}
+              </span>
             </button>
-          ) : (
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  onResetSave();
-                  setConfirmReset(false);
-                }}
-                className="flex-1 py-2 rounded-lg border-2 border-[#3A2B23] bg-[#A4423C] text-white text-xs font-extrabold cursor-pointer"
-              >
-                Confirm Reset
-              </button>
-              <button
-                type="button"
-                onClick={() => setConfirmReset(false)}
-                className="flex-1 py-2 rounded-lg border-2 border-[#3A2B23] bg-[#EFE5D1] text-xs font-bold cursor-pointer"
-              >
-                Cancel
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
 
-export function NoAdsPassModal({
-  adsRemoved,
-  onToggleRemoveAds,
-  onClose,
-}: {
-  adsRemoved: boolean;
-  onToggleRemoveAds: () => void;
-  onClose: () => void;
-}) {
-  return (
-    <div
-      className="absolute inset-0 z-50 bg-[#1B1410]/80 flex items-center justify-center p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label="No-Ads Pass"
-      data-testid="no-ads-pass-modal"
-    >
-      <div className="w-full rounded-xl p-4 space-y-3" style={cardStyle}>
-        <div className="flex items-start justify-between gap-2 pb-2 border-b border-[#3A2B23]/20">
-          <div className="flex items-center gap-2">
-            <div className="w-9 h-9 rounded-lg border-2 border-[#3A2B23] bg-[#C98A2C] text-[#FFFDF7] flex items-center justify-center shrink-0">
-              <Crown className="w-5 h-5" />
+            <button
+              type="button"
+              onClick={onToggleHaptics}
+              className="w-full p-3 rounded-lg border border-[#3A2B23]/30 bg-[#F2E9D5] flex items-center justify-between cursor-pointer"
+            >
+              <span className="font-bold">Vibration Feedback</span>
+              <span className="text-xs font-extrabold uppercase text-[#2E6F7E]">
+                {save.hapticsEnabled ? 'On' : 'Off'}
+              </span>
+            </button>
+
+            <div className="grid grid-cols-2 gap-2 pt-0.5">
+              <button
+                type="button"
+                data-testid="settings-how-to-play-btn"
+                onClick={() => setSubView('guide')}
+                className="p-2.5 rounded-lg border border-[#3A2B23]/30 bg-[#EFE5D1] flex items-center justify-center gap-1.5 text-xs font-bold cursor-pointer"
+              >
+                <BookOpen className="w-3.5 h-3.5 text-[#2E6F7E] shrink-0" />
+                <span>How to Play</span>
+              </button>
+              <button
+                type="button"
+                data-testid="settings-privacy-btn"
+                onClick={() => setSubView('privacy')}
+                className="p-2.5 rounded-lg border border-[#3A2B23]/30 bg-[#EFE5D1] flex items-center justify-center gap-1.5 text-xs font-bold cursor-pointer"
+              >
+                <FileText className="w-3.5 h-3.5 text-[#2E6F7E] shrink-0" />
+                <span>Privacy Policy</span>
+              </button>
             </div>
-            <div>
-              <h2 className="font-display-serif text-lg font-extrabold leading-tight">
-                No-Ads Pass
-              </h2>
-              <p className="text-[11px] text-[#7D6A5C]">
-                One-time lifetime upgrade · Instant VIP claims
+
+            {/* Reset Save */}
+            {!confirmReset ? (
+              <button
+                type="button"
+                onClick={() => setConfirmReset(true)}
+                className="w-full p-2.5 rounded-lg border border-[#A4423C]/40 text-[#A4423C] text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Reset Progress</span>
+              </button>
+            ) : (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onResetSave();
+                    setConfirmReset(false);
+                  }}
+                  className="flex-1 py-2 rounded-lg border-2 border-[#3A2B23] bg-[#A4423C] text-white text-xs font-extrabold cursor-pointer"
+                >
+                  Confirm Reset
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmReset(false)}
+                  className="flex-1 py-2 rounded-lg border-2 border-[#3A2B23] bg-[#EFE5D1] text-xs font-bold cursor-pointer"
+                >
+                  Cancel
+                </button>
+              </div>
+            )}
+
+            {/* Version & Support Footer */}
+            <div className="pt-2 border-t border-[#3A2B23]/15 text-center space-y-0.5 text-[10.5px] text-[#7D6A5C]">
+              <div className="font-bold text-[#5C493C]">
+                Inkfolk Clash v{APP_VERSION} · {STUDIO_NAME}
+              </div>
+              <div className="font-mono-num">Support: {SUPPORT_EMAIL}</div>
+            </div>
+          </div>
+        )}
+
+        {subView === 'guide' && (
+          <div className="space-y-2.5 text-xs text-[#4C3B31] leading-relaxed">
+            <div className="p-2.5 rounded-lg bg-[#F2E9D5] border border-[#3A2B23]/20 space-y-1">
+              <div className="font-extrabold text-[#3A2B23]">1. Save Food &amp; Push in Squads</div>
+              <p>
+                Food regenerates automatically and has no summon cooldown. Send Melee Knights (8 Food) ahead of Ranged Marksmen (12 Food), or save 42 Food to deploy an armored Colossus.
+              </p>
+            </div>
+            <div className="p-2.5 rounded-lg bg-[#F2E9D5] border border-[#3A2B23]/20 space-y-1">
+              <div className="font-extrabold text-[#3A2B23]">2. Upgrade &amp; Evolve Across 5 Ages</div>
+              <p>
+                Defeated foes drop Florin coins. Spend coins mid-battle or in Upgrades to boost Food Speed, fortify Base Health, or evolve your entire army from Stone &amp; Reed to Starlight Kin.
+              </p>
+            </div>
+            <div className="p-2.5 rounded-lg bg-[#F2E9D5] border border-[#3A2B23]/20 space-y-1">
+              <div className="font-extrabold text-[#3A2B23]">3. Survive 3 Waves for Final Charge</div>
+              <p>
+                Watch the top wave meter and storm horn alerts. Defeat all three waves to trigger Final Charge (+80% speed and +50% siege damage) and shatter the enemy fortress!
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close No-Ads Pass"
-            className="w-8 h-8 rounded-lg border-2 border-[#3A2B23] bg-[#EFE5D1] flex items-center justify-center cursor-pointer shrink-0"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+        )}
 
-        <div className="space-y-2 text-left text-xs">
-          <div className="p-2.5 rounded-lg border border-[#3A2B23]/25 bg-[#F2E9D5] flex items-start gap-2">
-            <Zap className="w-4 h-4 text-[#C98A2C] shrink-0 mt-0.5" />
-            <div>
-              <div className="font-extrabold text-[#3A2B23]">Instant Double Victory Spoils</div>
-              <div className="text-[11px] text-[#6B584B]">
-                Claim 2× battle coins after every victory with one tap — zero videos.
-              </div>
+        {subView === 'privacy' && (
+          <div className="space-y-2.5 text-xs text-[#4C3B31] leading-relaxed">
+            <div className="p-2.5 rounded-lg bg-[#E1ECE8] border border-[#2E6F7E]/40 text-[#224F5A] font-semibold">
+              100% Offline · Zero Data Collected · No Ads or Tracking
             </div>
+            <p>
+              <strong>Local Storage Only:</strong> Inkfolk Clash saves your stage progress, coins, upgrades, settings, and unlocked Chronicle CGs exclusively on your device. No account is required.
+            </p>
+            <p>
+              <strong>No Third-Party Tracking:</strong> Version {APP_VERSION} contains zero third-party advertising SDKs, zero analytics trackers, and makes no network requests during gameplay.
+            </p>
+            <p>
+              <strong>Delete Your Data:</strong> You can erase all saved progress at any time via <em>Settings → Reset Progress</em> or by uninstalling the app.
+            </p>
+            <p className="text-[11px] text-[#7D6A5C]">
+              Developer: {STUDIO_NAME} · Contact:{' '}
+              <span className="font-mono-num">{SUPPORT_EMAIL}</span>
+            </p>
           </div>
-
-          <div className="p-2.5 rounded-lg border border-[#3A2B23]/25 bg-[#F2E9D5] flex items-start gap-2">
-            <Zap className="w-4 h-4 text-[#C98A2C] shrink-0 mt-0.5" />
-            <div>
-              <div className="font-extrabold text-[#3A2B23]">Instant Double Salvage &amp; Comeback Surge</div>
-              <div className="text-[11px] text-[#6B584B]">
-                After any tough defeat, instantly double salvaged coins and retry with +18 Food &amp; 15s ×1.5 Food Surge.
-              </div>
-            </div>
-          </div>
-
-          <div className="p-2.5 rounded-lg border border-[#3A2B23]/25 bg-[#F2E9D5] flex items-start gap-2">
-            <Shield className="w-4 h-4 text-[#2E6F7E] shrink-0 mt-0.5" />
-            <div>
-              <div className="font-extrabold text-[#3A2B23]">Zero Chapter Breaks Forever</div>
-              <div className="text-[11px] text-[#6B584B]">
-                Permanently disables all chapter-end interstitial ads across every Timeline.
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          data-testid="purchase-no-ads-btn"
-          onClick={() => {
-            onToggleRemoveAds();
-            if (!adsRemoved) onClose();
-          }}
-          className={`w-full py-3 px-4 rounded-xl border-2 border-[#3A2B23] font-extrabold text-sm flex items-center justify-center gap-2 cursor-pointer shadow-[0_3px_0_#3A2B23] active:translate-y-0.5 ${
-            adsRemoved
-              ? 'bg-[#E1ECE8] text-[#2E6F7E]'
-              : 'bg-[#C98A2C] text-[#FFFDF7]'
-          }`}
-        >
-          <Crown className="w-4 h-4" />
-          <span>
-            {adsRemoved
-              ? 'No-Ads Pass Active (Tap to Toggle Preview)'
-              : 'Unlock No-Ads Pass · $2.99 (Preview)'}
-          </span>
-        </button>
-      </div>
-    </div>
-  );
-}
-
-export function SimulatedAdModal({
-  offer,
-  onComplete,
-  onUnlockNoAds,
-  onCancel,
-}: {
-  offer: AdOfferDescriptor;
-  onComplete: () => void;
-  onUnlockNoAds?: () => void;
-  onCancel: () => void;
-}) {
-  const [secondsLeft, setSecondsLeft] = useState(offer.kind === 'interstitial' ? 2 : 2);
-
-  useEffect(() => {
-    if (secondsLeft <= 0) return;
-    const id = window.setTimeout(() => setSecondsLeft((s) => s - 1), 650);
-    return () => clearTimeout(id);
-  }, [secondsLeft]);
-
-  return (
-    <div
-      className="absolute inset-0 z-50 bg-[#1B1410]/85 flex items-center justify-center p-5"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Ad SDK Placeholder"
-      data-testid="simulated-ad-modal"
-    >
-      <div className="w-full rounded-xl p-5 text-center space-y-3.5" style={cardStyle}>
-        <div className="text-[11px] font-bold uppercase tracking-wider text-[#7D6A5C]">
-          {offer.kind === 'rewarded' ? 'Rewarded Video Slot' : 'Interstitial Ad Slot'}
-        </div>
-        <h3 className="font-display-serif text-xl font-extrabold">{offer.title}</h3>
-        <p className="text-sm font-semibold text-[#2E6F7E]">{offer.rewardLabel}</p>
-
-        <div className="p-3 rounded-lg bg-[#EFE5D1] border border-[#3A2B23]/25 text-xs text-[#6B5344]">
-          Simulated SDK preview (no real ad network connected in v1).
-        </div>
-
-        <div className="flex items-center gap-2 pt-1">
-          {offer.kind === 'rewarded' && (
-            <button
-              type="button"
-              onClick={onCancel}
-              className="flex-1 py-2.5 rounded-lg border-2 border-[#3A2B23] bg-[#EFE5D1] text-xs font-bold cursor-pointer"
-            >
-              No Thanks
-            </button>
-          )}
-          <button
-            type="button"
-            disabled={secondsLeft > 0}
-            onClick={onComplete}
-            className="flex-1 py-2.5 rounded-lg border-2 border-[#3A2B23] bg-[#C98A2C] text-[#FFFDF7] text-xs font-extrabold cursor-pointer disabled:opacity-55"
-          >
-            {secondsLeft > 0
-              ? `Ready in ${secondsLeft}s...`
-              : offer.kind === 'rewarded'
-                ? 'Claim Reward'
-                : 'Continue'}
-          </button>
-        </div>
-
-        {onUnlockNoAds && (
-          <button
-            type="button"
-            data-testid="ad-modal-remove-ads-btn"
-            onClick={onUnlockNoAds}
-            className="w-full py-2 px-3 rounded-lg border border-[#C98A2C] bg-[#FFF7DF] text-[#7D4B09] text-[11px] font-extrabold flex items-center justify-center gap-1.5 cursor-pointer"
-          >
-            <Crown className="w-3.5 h-3.5 text-[#C98A2C]" />
-            <span>Skip Forever · Get No-Ads Pass ($2.99) &amp; Claim Now</span>
-          </button>
         )}
       </div>
     </div>

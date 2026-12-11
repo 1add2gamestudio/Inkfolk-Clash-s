@@ -7,7 +7,7 @@ export const AGES: AgeSpec[] = [
     name: 'Stone & Reed',
     eraTag: 'AGE I · ROYAL VANGUARD',
     baseName: 'Stone Bastion',
-    evolveCost: 45,
+    evolveCost: 75,
     baseHpBonus: 0,
     units: {
       melee: {
@@ -101,7 +101,7 @@ export const AGES: AgeSpec[] = [
     name: 'Timber & Bronze',
     eraTag: 'AGE II · GILDED ORDER',
     baseName: 'Bronze Keep',
-    evolveCost: 95,
+    evolveCost: 220,
     baseHpBonus: 220,
     units: {
       melee: {
@@ -195,7 +195,7 @@ export const AGES: AgeSpec[] = [
     name: 'Clockwork Guild',
     eraTag: 'AGE III · HIGH CITADEL',
     baseName: 'Clockwork Citadel',
-    evolveCost: 165,
+    evolveCost: 480,
     baseHpBonus: 500,
     units: {
       melee: {
@@ -289,7 +289,7 @@ export const AGES: AgeSpec[] = [
     name: 'Brass & Steam',
     eraTag: 'AGE IV · SOVEREIGN WATCH',
     baseName: 'Steam Fortress',
-    evolveCost: 260,
+    evolveCost: 920,
     baseHpBonus: 860,
     units: {
       melee: {
@@ -852,9 +852,9 @@ export const STAGES: StageSpec[] = [
     battle: 2,
     title: 'Astral Causeway',
     enemyAgeIndex: 4,
-    enemyBaseHp: 8900,
-    enemyHpMult: 1.44,
-    enemyDmgMult: 1.4,
+    enemyBaseHp: 8400,
+    enemyHpMult: 1.4,
+    enemyDmgMult: 1.36,
     startingFood: 10,
     baseFoodRate: 0.92,
     coinPerKill: 24,
@@ -862,11 +862,11 @@ export const STAGES: StageSpec[] = [
     waves: buildPvzStageWaves({
       trickleMelee: 3,
       trickleRanged: 2,
-      trickleDelay: 5.4,
-      wave1: { melee: 6, ranged: 3, heavy: 1 }, // 10
+      trickleDelay: 5.5,
+      wave1: { melee: 6, ranged: 3, heavy: 0 }, // 9
       wave2: { melee: 10, ranged: 5, heavy: 2 }, // 17
       wave3: { melee: 14, ranged: 8, heavy: 2 }, // 24
-      hugeIntervalScale: 0.82,
+      hugeIntervalScale: 0.84,
     }),
   },
   {
