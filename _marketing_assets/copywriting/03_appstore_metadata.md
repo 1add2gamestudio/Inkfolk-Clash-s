@@ -10,7 +10,7 @@
 | :--- | :--- | :--- |
 | **主标题（Name）** | `Inkfolk Clash - 墨民争锋`（22字符） | `Inkfolk Clash`（13 chars） |
 | **副标题（Subtitle）** | `手绘水彩竖屏策略拉锯战`（11字符） | `Ink-Painted Siege Tug-of-War`（28 chars） |
-| **Bundle ID / App ID** | `com.inkfolkclash.game` | `com.inkfolkclash.game` |
+| **Bundle ID / App ID** | `com.inkfolkclash.ios` | `com.inkfolkclash.ios` |
 | **主分类 / 副分类** | 游戏 → 策略（Strategy） / 休闲（Casual） | Games → Strategy / Action |
 | **年龄分级建议** | 9+（轻微卡通奇幻战斗暴力，无写实血腥） | 9+ (Infrequent/Mild Cartoon or Fantasy Violence) |
 

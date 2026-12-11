@@ -1,6 +1,6 @@
 # Inkfolk Clash
 
-> 一款基于 **React + Vite + Tailwind** 构建、由 **Capacitor 8** 封装成安卓 App 的竖屏水道拉锯战（Lane Tug-of-War）策略游戏：水墨风多角色阵容，登场战斗实时对阵。仓库本地名：`Inkfolk-Clash-s`。
+> 一款基于 **React + Vite + Tailwind** 构建、由 **Capacitor 8** 封装成安卓 / iOS App 的竖屏水道拉锯战（Lane Tug-of-War）策略游戏：水墨风多角色阵容，登场战斗实时对阵。仓库本地名：`Inkfolk-Clash-s`。
 
 ---
 
@@ -16,16 +16,21 @@
 ## 技术栈与项目结构
 
 - **Web 侧**：React + Vite + Tailwind（战斗逻辑与渲染全在 Web 侧）
-- **原生壳**：@capacitor/core·android·cli `^8.6.2`，`android/` 工程提交进仓库
-- **应用信息**：appId `com.inkfolkclash.game` / appName **Inkfolk Clash** / webDir `dist`
-- **构建目标**：compileSdk 36 / targetSdk 36 / minSdk 24 / debug 自签名
+- **原生壳**：@capacitor/core·android·ios·cli `^8.6.2`，`android/` 与 `ios/` 工程提交进仓库
+- **应用信息**：appName **Inkfolk Clash** / webDir `dist`；iOS Bundle ID `com.inkfolkclash.ios`，Capacitor appId（Android）`com.inkfolkclash.game`
+- **构建目标**：Android compileSdk 36 / targetSdk 36 / minSdk 24 / debug 自签名；iOS 最低 15.0 / Automatic 签名
 
 ```text
 ├── src/                      # 游戏本体（对局逻辑、角色、渲染、音效）
 ├── android/                  # Capacitor 生成的原生安卓工程
+├── ios/                      # Capacitor 生成的原生 iOS 工程
+├── scripts/
+│   ├── build-ios.sh          # 本地一键打 IPA
+│   └── archive-ios.sh        # 仅 Archive（Organizer 验证/上传）
 ├── capacitor.config.ts       # appId / appName / webDir 配置
 └── .github/workflows/
-    └── build-android-apk.yml # lint → build → cap sync → assembleDebug → latest-apk
+    ├── build-android-apk.yml # lint → build → cap sync → assembleDebug → latest-apk
+    └── build-ios-ipa.yml     # build → cap sync → archive → export → latest-ipa
 ```
 
 ---
@@ -53,6 +58,16 @@ cd android && ./gradlew assembleDebug   # Windows: gradlew.bat
 ```
 
 产物：`android/app/build/outputs/apk/debug/app-debug.apk`。
+
+**iOS 打包**（Xcode 需登录开发者账号）：
+
+```bash
+npm install --legacy-peer-deps
+npm run ios:build             # 打 ad-hoc IPA，产物在 dist-ipa/
+bash scripts/build-ios.sh app-store   # TestFlight / App Store 包
+```
+
+产物：`dist-ipa/InkfolkClash-v<版本>-<方式>-<时间戳>.ipa`。CI 自动出包与 Secrets 配置见 [`docs/ios_ipa_packaging_guide.md`](docs/ios_ipa_packaging_guide.md)。
 
 ---
 

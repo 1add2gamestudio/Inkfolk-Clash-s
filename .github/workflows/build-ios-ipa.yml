@@ -1,0 +1,288 @@
+name: Build iOS IPA
+
+# Inkfolk Clash — Capacitor iOS 打包并发布 IPA。
+# 参照 build-android-apk.yml 的结构：push/tag/manual → 构建 → 产物 → 滚动 Release。
+#
+# 签名说明（重要）：
+#   GitHub 托管的 macOS runner 没有登录 Apple 开发者账号，无法直接用 Automatic Signing。
+#   因此 CI 需要把证书与描述文件作为 Secrets 导入（见 docs/ios_ipa_packaging_guide.md）。
+#   若 secrets 未配置，工作流会给出明确错误提示，不会静默产出无效包。
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    tags:
+      - 'v*'
+  pull_request:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+    inputs:
+      export_method:
+        description: 'IPA 导出方式'
+        required: false
+        default: 'ad-hoc'
+        type: choice
+        options:
+          - ad-hoc
+          - development
+          - app-store
+      publish_release:
+        description: '直接发布到 GitHub Releases'
+        required: false
+        default: false
+        type: boolean
+      release_tag:
+        description: 'Release 标签（留空自动生成）'
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TEAM_ID: ${{ vars.APPLE_TEAM_ID || 'B3TNB39X9V' }}
+  BUNDLE_ID: com.inkfolkclash.ios
+  SCHEME: App
+  PROJECT: ios/App/App.xcodeproj
+
+jobs:
+  build-ios-ipa:
+    name: Build IPA
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci --legacy-peer-deps --no-audit --no-fund
+          else
+            npm install --legacy-peer-deps --no-audit --no-fund
+          fi
+
+      - name: TypeScript check
+        run: npm run lint
+
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+
+      # ---- 签名资产导入 ----
+      - name: Verify signing secrets are configured
+        env:
+          CERT_P12: ${{ secrets.IOS_CERTIFICATE_P12 }}
+          CERT_PWD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          PROFILE: ${{ secrets.IOS_PROVISIONING_PROFILE }}
+        run: |
+          missing=""
+          [ -n "$CERT_P12" ] || missing="$missing IOS_CERTIFICATE_P12"
+          [ -n "$CERT_PWD" ] || missing="$missing IOS_CERTIFICATE_PASSWORD"
+          [ -n "$PROFILE" ] || missing="$missing IOS_PROVISIONING_PROFILE"
+          if [ -n "$missing" ]; then
+            echo "::error::缺少 iOS 签名 Secrets:$missing。请在仓库 Settings → Secrets and variables → Actions 中配置，详见 docs/ios_ipa_packaging_guide.md"
+            exit 1
+          fi
+          echo "签名 Secrets 齐全。"
+
+      - name: Import signing certificate
+        env:
+          CERT_P12: ${{ secrets.IOS_CERTIFICATE_P12 }}
+          CERT_PWD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          KEYCHAIN_PWD: iosbuild
+        run: |
+          KEYCHAIN="$RUNNER_TEMP/ios-build.keychain-db"
+          security create-keychain -p "$KEYCHAIN_PWD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PWD" "$KEYCHAIN"
+          echo "$CERT_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -k "$KEYCHAIN" -P "$CERT_PWD" \
+            -T /usr/bin/codesign -T /usr/bin/security
+          security set-key-partition-list -S apple-tool:,apple:,codesign: \
+            -s -k "$KEYCHAIN_PWD" "$KEYCHAIN" >/dev/null
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | sed 's/^ *//')
+          security default-keychain -d user -s "$KEYCHAIN"
+          echo "KEYCHAIN_PATH=$KEYCHAIN" >> "$GITHUB_ENV"
+
+      - name: Install provisioning profile
+        env:
+          PROFILE: ${{ secrets.IOS_PROVISIONING_PROFILE }}
+          PROFILE_NAME: ${{ vars.IOS_PROVISIONING_PROFILE_NAME || 'Inkfolk Clash Ad Hoc' }}
+        run: |
+          PP_DIR="$HOME/Library/MobileDevice/Provisioning Profiles"
+          mkdir -p "$PP_DIR"
+          echo "$PROFILE" | base64 --decode > "$PP_DIR/profile.mobileprovision"
+          UUID=$(security cms -D -i "$PP_DIR/profile.mobileprovision" | /usr/libexec/PlistBuddy -c 'Print :UUID' /dev/stdin)
+          mv "$PP_DIR/profile.mobileprovision" "$PP_DIR/$UUID.mobileprovision"
+          echo "PROFILE_UUID=$UUID" >> "$GITHUB_ENV"
+          echo "PROFILE_NAME=$PROFILE_NAME" >> "$GITHUB_ENV"
+          echo "已安装描述文件 UUID=$UUID，名称=$PROFILE_NAME"
+
+      # ---- 构建 ----
+      - name: Ensure iOS project exists
+        run: |
+          if [ ! -d ios/App/App.xcodeproj ]; then
+            echo "::warning::仓库未包含 ios/ 工程，现场生成。建议将 ios/ 提交进仓库以保留图标与自定义配置。"
+            npx cap add ios
+          fi
+
+      - name: Build web bundle & sync Capacitor iOS
+        run: |
+          npm run build
+          npx cap sync ios
+
+      - name: Export method
+        id: method
+        env:
+          INPUT_METHOD: ${{ inputs.export_method || '' }}
+        run: |
+          if [ -n "$INPUT_METHOD" ]; then
+            M="$INPUT_METHOD"
+          elif [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            M="app-store"
+          else
+            M="ad-hoc"
+          fi
+          echo "method=$M" >> "$GITHUB_OUTPUT"
+
+      - name: Generate exportOptions.plist
+        env:
+          METHOD: ${{ steps.method.outputs.method }}
+        run: |
+          mkdir -p build/ios
+          if [ "$METHOD" = "app-store" ]; then
+            UPLOAD_SYMBOLS="true"
+          else
+            UPLOAD_SYMBOLS="false"
+          fi
+          cat > build/ios/exportOptions.plist <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key>
+            <string>${METHOD}</string>
+            <key>teamID</key>
+            <string>${TEAM_ID}</string>
+            <key>signingStyle</key>
+            <string>manual</string>
+            <key>provisioningProfiles</key>
+            <dict>
+              <key>${BUNDLE_ID}</key>
+              <string>${PROFILE_NAME}</string>
+            </dict>
+            <key>uploadSymbols</key>
+            <${UPLOAD_SYMBOLS}/>
+            <key>compileBitcode</key>
+            <false/>
+          </dict>
+          </plist>
+          EOF
+
+      - name: Archive
+        run: |
+          xcodebuild \
+            -project "$PROJECT" \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$PWD/build/ios/App.xcarchive" \
+            CODE_SIGN_STYLE=Manual \
+            DEVELOPMENT_TEAM="$TEAM_ID" \
+            PROVISIONING_PROFILE_SPECIFIER="$PROFILE_NAME" \
+            -allowProvisioningUpdates \
+            clean archive
+
+      - name: Export IPA
+        run: |
+          xcodebuild \
+            -exportArchive \
+            -archivePath "$PWD/build/ios/App.xcarchive" \
+            -exportPath "$PWD/build/ios/export" \
+            -exportOptionsPlist "$PWD/build/ios/exportOptions.plist" \
+            -allowProvisioningUpdates
+
+      - name: Prepare named IPA
+        id: ipa
+        env:
+          METHOD: ${{ steps.method.outputs.method }}
+          INPUT_TAG: ${{ inputs.release_tag || '' }}
+        run: |
+          PKG_VERSION=$(node -p "require('./package.json').version")
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            TAG="${GITHUB_REF#refs/tags/}"
+          elif [ -n "$INPUT_TAG" ]; then
+            TAG="$INPUT_TAG"
+          else
+            TAG="v${PKG_VERSION}-build.${GITHUB_RUN_NUMBER}"
+          fi
+          mkdir -p dist-ipa
+          IPA_NAME="InkfolkClash-${TAG}-${METHOD}.ipa"
+          IPA_SRC=$(find build/ios/export -maxdepth 1 -name '*.ipa' -print -quit)
+          [ -n "$IPA_SRC" ] || { echo "::error::未找到导出的 IPA"; exit 1; }
+          cp "$IPA_SRC" "dist-ipa/$IPA_NAME"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "ipa_name=${IPA_NAME}" >> "$GITHUB_OUTPUT"
+          echo "ipa_path=dist-ipa/${IPA_NAME}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: InkfolkClash-${{ steps.method.outputs.method }}-ipa
+          path: ${{ steps.ipa.outputs.ipa_path }}
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publish Release (tag / manual)
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.publish_release == true || inputs.publish_release == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.ipa.outputs.tag }}
+          IPA_PATH: ${{ steps.ipa.outputs.ipa_path }}
+          IPA_NAME: ${{ steps.ipa.outputs.ipa_name }}
+          METHOD: ${{ steps.method.outputs.method }}
+        run: |
+          NOTES=$(printf '%s\n' \
+            "## Inkfolk Clash iOS 测试安装包" \
+            "- **版本标签**: \`${TAG}\`" \
+            "- **IPA 文件**: \`${IPA_NAME}\`" \
+            "- **导出方式**: \`${METHOD}\`" \
+            "- **代码提交**: \`${GITHUB_SHA}\`" \
+            "" \
+            "Ad-hoc / Development 包需已注册设备 UDID 才能安装；App Store 包请走 TestFlight。")
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" "${IPA_PATH}" --clobber
+          else
+            gh release create "${TAG}" "${IPA_PATH}" \
+              --target "${GITHUB_SHA}" \
+              --title "Inkfolk Clash ${TAG}" \
+              --notes "${NOTES}" --prerelease
+          fi
+
+      - name: Publish Rolling Latest IPA Release (main/master/manual)
+        if: github.event_name != 'pull_request' && !startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: latest-ipa
+          name: Inkfolk Clash Latest IPA
+          prerelease: true
+          body: |
+            自动构建的最新 iOS 安装包（来源分支 `${{ github.ref_name }}`，提交 `${{ github.sha }}`，构建编号 #${{ github.run_number }}）。
+
+            Ad-hoc 包需已注册设备 UDID；App Store 包请通过 TestFlight 安装。
+          files: ${{ steps.ipa.outputs.ipa_path }}
