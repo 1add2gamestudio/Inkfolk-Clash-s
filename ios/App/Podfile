@@ -1,0 +1,18 @@
+source 'https://cdn.cocoapods.org/'
+source 'https://github.com/ljwcode/ExAdsSDK_Spec.git'
+
+platform :ios, '15.0'
+
+target 'App' do
+  use_frameworks!
+  # NbSDK 聚合广告（游刃有娱 ExAdsFramework），版本按《iOS SDK接入文档》示例
+  pod 'ExAdsFramework', '1.1.0'
+end
+
+post_install do |installer|
+  installer.pods_project.targets.each do |target|
+    target.build_configurations.each do |config|
+      config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
+    end
+  end
+end

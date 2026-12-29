@@ -7,7 +7,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        // Override point for customization after application launch.
+        // NbSDK 广告初始化（内部读 nobody_config.json）
+        AdsBootstrap.start(with: application, launchOptions: launchOptions)
         return true
     }
 
@@ -26,7 +27,16 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     }
 
     func applicationDidBecomeActive(_ application: UIApplication) {
-        // Restart any tasks that were paused (or not yet started) while the application was inactive. If the application was previously in the background, optionally refresh the user interface.
+        // ATT 跟踪许可（AdsBootstrap 内部走系统框架请求，只弹一次；
+        // scene 生命周期下此回调可能不触发，SceneDelegate 里也调了一次，有防重入）
+        AdsBootstrap.handleDidBecomeActive()
+    }
+
+    func application(_ app: UIApplication,
+                     open url: URL,
+                     options: [UIApplication.OpenURLOptionsKey: Any] = [:]) -> Bool {
+        // 转发给 NbSDK（广告源回跳处理）
+        return AdsBootstrap.handleOpen(url, options: options)
     }
 
     func applicationWillTerminate(_ application: UIApplication) {

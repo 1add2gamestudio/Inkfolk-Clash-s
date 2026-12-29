@@ -23,6 +23,16 @@ import { gameAudio } from '../../game/audio';
 import { useBattleCollisionAudio } from '../../game/useBattleCollisionAudio';
 import { useDynamicTopPadding } from '../../game/useDynamicTopPadding';
 import { DEV_URL_TOOLS_ENABLED } from '../../game/config';
+import {
+  MONETIZATION_ENABLED,
+  markInterstitialShown,
+  shouldShowInterstitial,
+} from '../../game/adService';
+import {
+  isNativeAdsAvailable,
+  showNativeInterstitial,
+  showNativeRewarded,
+} from '../../game/adsBridge';
 import { selectBattleCg, type CgOutcome } from '../../game/cgCatalog';
 import {
   advanceTimelineSave,
@@ -77,6 +87,11 @@ export function InkfolkGame() {
   const [cgGalleryTab, setCgGalleryTab] = useState<CgOutcome>('victory');
   const [cgGalleryFocusId, setCgGalleryFocusId] = useState<string | undefined>(undefined);
   const [newlyUnlockedCgId, setNewlyUnlockedCgId] = useState<string | null>(null);
+  // Ads: rewarded double-coins claim state for the current battle result,
+  // plus a plain failure note so a no-fill ad never looks like a dead button.
+  const [adDoubleClaimed, setAdDoubleClaimed] = useState(false);
+  const [adBusy, setAdBusy] = useState(false);
+  const [adNote, setAdNote] = useState<string | null>(null);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const foodBarRef = useRef<HTMLDivElement | null>(null);
@@ -325,6 +340,8 @@ export function InkfolkGame() {
       battleRef.current = nextBattle;
       resetBattleCollisionAudio();
       setNewlyUnlockedCgId(null);
+      setAdDoubleClaimed(false);
+      setAdNote(null);
       setDismissedTip(false);
       setActiveSubModal('none');
       phaseRef.current = 'playing';
@@ -762,6 +779,62 @@ export function InkfolkGame() {
     }
     startBattleForStage(selectedStageIdx + 1, 0);
   };
+
+  // --- Ads (NbSDK, iOS) ---
+  // Interstitial: after a battle, when leaving the result modal.
+  // Paced to at most one per 60s (adService); no-fill just continues.
+  const maybeShowInterstitialThen = (next: () => void) => {
+    if (!isNativeAdsAvailable() || !shouldShowInterstitial()) {
+      next();
+      return;
+    }
+    markInterstitialShown();
+    void showNativeInterstitial().then(() => next());
+  };
+
+  // Rewarded: player taps to double the coins earned this battle
+  // (victory earnings or defeat salvage). Granted only on SDK reward.
+  const handleWatchAdDoubleCoins = () => {
+    if (adBusy || adDoubleClaimed || hud.coinsEarned <= 0) return;
+    setAdBusy(true);
+    setAdNote(null);
+    void showNativeRewarded().then(({ rewarded }) => {
+      setAdBusy(false);
+      if (!rewarded) {
+        setAdNote('Ad unavailable right now — no coins added. Try again later.');
+        return;
+      }
+      const bonus = hud.coinsEarned;
+      setAdDoubleClaimed(true);
+      setSave((prev) => ({ ...prev, coins: prev.coins + bonus }));
+      gameAudio.trigger('upgrade');
+    });
+  };
+
+  const showAdDoubleButton =
+    MONETIZATION_ENABLED && isNativeAdsAvailable() && hud.coinsEarned > 0;
+  const adDoubleButton = showAdDoubleButton ? (
+    <div className="space-y-1">
+      <button
+        type="button"
+        data-testid="rewarded-double-coins-btn"
+        disabled={adBusy || adDoubleClaimed}
+        onClick={handleWatchAdDoubleCoins}
+        className="w-full py-2 px-3 rounded-xl border-2 border-[#3A2B23] bg-[#2E6F7E] text-[#FFFDF7] font-extrabold text-xs cursor-pointer disabled:opacity-60"
+      >
+        {adDoubleClaimed
+          ? `Coins doubled (+${hud.coinsEarned})`
+          : adBusy
+            ? 'Loading ad…'
+            : `Watch ad · Double coins (+${hud.coinsEarned})`}
+      </button>
+      {adNote && (
+        <p className="text-[10.5px] font-semibold text-[#A4423C] leading-snug px-1">
+          {adNote}
+        </p>
+      )}
+    </div>
+  ) : null;
 
   // Dynamic defeat coaching message so new players know why they lost and how to power up
   const defeatCoachingTip =
@@ -1462,10 +1535,11 @@ export function InkfolkGame() {
               </div>
 
               <div className="space-y-1.5">
+                {adDoubleButton}
                 <button
                   type="button"
                   data-start="true"
-                  onClick={handleContinueNextStage}
+                  onClick={() => maybeShowInterstitialThen(handleContinueNextStage)}
                   className="w-full py-2.5 px-3 rounded-xl border-2 border-[#3A2B23] bg-[#C98A2C] text-[#FFFDF7] font-extrabold text-sm cursor-pointer"
                 >
                   {selectedStageIdx < STAGES.length - 1
@@ -1483,7 +1557,7 @@ export function InkfolkGame() {
                   {selectedStageIdx === STAGES.length - 1 && (
                     <button
                       type="button"
-                      onClick={() => startBattleForStage(selectedStageIdx, 0)}
+                      onClick={() => maybeShowInterstitialThen(() => startBattleForStage(selectedStageIdx, 0))}
                       className="py-1.5 rounded-xl border border-[#3A2B23]/40 bg-[#EFE5D1] text-xs font-bold text-[#3A2B23] cursor-pointer"
                     >
                       Replay 5-3
@@ -1598,10 +1672,11 @@ export function InkfolkGame() {
               </div>
 
               <div className="space-y-1.5">
+                {adDoubleButton}
                 <button
                   type="button"
                   data-start="true"
-                  onClick={() => startBattleForStage(selectedStageIdx, 0)}
+                  onClick={() => maybeShowInterstitialThen(() => startBattleForStage(selectedStageIdx, 0))}
                   className="w-full py-2.5 rounded-xl border-2 border-[#3A2B23] bg-[#C98A2C] text-[#FFFDF7] font-extrabold text-sm cursor-pointer"
                 >
                   Try Again
