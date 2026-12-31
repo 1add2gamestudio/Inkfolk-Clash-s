@@ -514,7 +514,12 @@ export class MusicComposer {
 
   private scheduleAhead(): void {
     if (!this.router || !this.enabled) return;
-    if (this.router.ctx.state !== 'running') return;
+    if (this.router.ctx.state !== 'running') {
+      // Interrupted/suspended (e.g. native session re-assert): try to resume
+      // right away; SoundController watchdog/statechange also handle this.
+      void this.router.ctx.resume().catch(() => {});
+      return;
+    }
     if (this.mode !== 'title' && this.mode !== 'battle' && this.mode !== 'paused') return;
 
     const lookAheadSec = 0.16;
@@ -526,14 +531,20 @@ export class MusicComposer {
 
     while (this.nextNoteTime < now + lookAheadSec) {
       const stepDur = this.getCurrentStepDurationSec();
-      if (this.mode === 'title') {
-        this.scheduleTitleStep(this.currentStep, this.nextNoteTime, stepDur);
-        this.currentStep = (this.currentStep + 1) % 128;
-        if (this.currentStep === 0) this.phraseCycle++;
-      } else {
-        this.scheduleBattleStep(this.currentStep, this.nextNoteTime, stepDur);
-        this.currentStep = (this.currentStep + 1) % 256;
-        if (this.currentStep === 0) this.phraseCycle++;
+      try {
+        if (this.mode === 'title') {
+          this.scheduleTitleStep(this.currentStep, this.nextNoteTime, stepDur);
+          this.currentStep = (this.currentStep + 1) % 128;
+          if (this.currentStep === 0) this.phraseCycle++;
+        } else {
+          this.scheduleBattleStep(this.currentStep, this.nextNoteTime, stepDur);
+          this.currentStep = (this.currentStep + 1) % 256;
+          if (this.currentStep === 0) this.phraseCycle++;
+        }
+      } catch (err) {
+        // Never let one bad step wedge the scheduler on the same step forever.
+        console.log('[Music] step error, skipping', err);
+        this.currentStep = (this.currentStep + 1) % (this.mode === 'title' ? 128 : 256);
       }
       this.nextNoteTime += stepDur;
     }

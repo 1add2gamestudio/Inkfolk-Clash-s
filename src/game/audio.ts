@@ -97,6 +97,9 @@ export class SoundController {
   private ctx: AudioContext | null = null;
   private ctxCreatedAtMs = 0;
   private resumeInFlight: Promise<void> | null = null;
+  private watchdogId: number | null = null;
+  private lastWatchdogClock = -1;
+  private watchdogStalledTicks = 0;
   private silentBuffer: AudioBuffer | null = null;
   private sfxDry: GainNode | null = null;
   private sfxWet: GainNode | null = null;
@@ -216,13 +219,12 @@ export class SoundController {
 
     if (!this.soundEnabled) return;
 
-    // Only touch AudioContext if already created; avoid creating a doomed pre-gesture context on mount
+    // Always record mode in composer too (its initial mode is 'silent';
+    // previously title set before ctx creation never reached it).
+    this.music.setMode(mode);
     if (this.ctx && this.ctx.state !== 'closed') {
       if (this.ctx.state !== 'running') {
-        this.music.setMode(mode);
         this.requestResume(this.ctx, false);
-      } else {
-        this.music.setMode(mode);
       }
     }
   }
@@ -422,7 +424,7 @@ export class SoundController {
       sfxWet.connect(wetInput);
 
       const musicDry = ctx.createGain();
-      musicDry.gain.setValueAtTime(0.56, ctx.currentTime);
+      musicDry.gain.setValueAtTime(0.8, ctx.currentTime);
       musicDry.connect(masterIn);
 
       const musicWet = ctx.createGain();
@@ -441,10 +443,22 @@ export class SoundController {
       if (typeof ctx.addEventListener === 'function') {
         ctx.addEventListener('statechange', () => {
           if (this.ctx !== ctx) return;
+          console.log('[Audio] ctx state ->', ctx.state, 'mode=', this.desiredMusicMode);
           if (ctx.state === 'running') {
+            this.watchdogStalledTicks = 0;
             this.syncRunningAudio();
           } else if (ctx.state === 'closed') {
             this.resetContext();
+          } else if (this.soundEnabled && typeof document !== 'undefined' && !document.hidden) {
+            // 'interrupted'/'suspended': native audio-session re-assert or ads
+            // SDK init can steal the session ~1s after launch. Resume promptly
+            // (and again shortly after) instead of waiting for the next tap.
+            this.requestResume(ctx, true);
+            window.setTimeout(() => {
+              if (this.ctx === ctx && ctx.state !== 'running' && ctx.state !== 'closed') {
+                this.requestResume(ctx, true);
+              }
+            }, 400);
           }
         });
       }
@@ -458,12 +472,57 @@ export class SoundController {
         pinkNoise: this.getPinkNoise(ctx),
       });
       this.music.setEnabled(this.soundEnabled);
+      this.startWatchdog();
     }
 
     if (this.ctx.state !== 'running') {
       this.requestResume(this.ctx);
     }
     return this.ctx;
+  }
+
+  /**
+   * Self-healing loop: if the context gets interrupted/suspended (native
+   * session re-assert, ads SDK, ATT prompt) or reports 'running' with a
+   * frozen clock, resume/rebuild without waiting for a user tap. Mirrors
+   * IRON HEX's scheduler watchdog.
+   */
+  private startWatchdog(): void {
+    if (this.watchdogId !== null || typeof window === 'undefined') return;
+    this.watchdogId = window.setInterval(() => {
+      if (!this.soundEnabled) return;
+      if (typeof document !== 'undefined' && document.hidden) return;
+      const ctx = this.ctx;
+      if (!ctx || ctx.state === 'closed') return;
+      const wantsLoop =
+        this.desiredMusicMode === 'title' ||
+        this.desiredMusicMode === 'battle' ||
+        this.desiredMusicMode === 'paused';
+      if (!wantsLoop) return;
+      if (ctx.state !== 'running') {
+        console.log('[Audio] watchdog resume, state=', ctx.state);
+        this.requestResume(ctx, true);
+        return;
+      }
+      if (ctx.currentTime <= this.lastWatchdogClock + 0.0005) {
+        this.watchdogStalledTicks++;
+        if (this.watchdogStalledTicks >= 4) {
+          console.log('[Audio] watchdog frozen clock, rebuilding ctx');
+          this.watchdogStalledTicks = 0;
+          this.lastWatchdogClock = -1;
+          this.resetContext();
+          const fresh = this.ensureContext(true);
+          if (fresh && fresh.state === 'running') this.syncRunningAudio();
+        }
+        return;
+      }
+      this.lastWatchdogClock = ctx.currentTime;
+      this.watchdogStalledTicks = 0;
+      if (!this.music.isLoopSchedulerActive()) {
+        console.log('[Audio] watchdog restarting loop scheduler');
+        this.syncRunningAudio();
+      }
+    }, 500);
   }
 
   private getWhiteNoise(ctx: AudioContext): AudioBuffer {

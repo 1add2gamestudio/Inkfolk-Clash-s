@@ -28,6 +28,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         // lifecycle that callback may never fire. AdsBootstrap guards on ATT
         // status and a pending flag, so calling from both places cannot
         // double-prompt.
+        AppDelegate.configureAudioSession()
         AdsBootstrap.handleDidBecomeActive()
     }
 }

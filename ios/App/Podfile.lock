@@ -1,0 +1,393 @@
+PODS:
+  - Adjust (5.6.2):
+    - Adjust/Adjust (= 5.6.2)
+  - Adjust/Adjust (5.6.2):
+    - AdjustSignature (= 3.67.0)
+  - Adjust/AdjustGoogleOdm (5.6.2):
+    - Adjust/Adjust
+  - AdjustSignature (3.67.0)
+  - Ads-Global (8.0.0.8):
+    - Ads-Global/BUAdSDK (= 8.0.0.8)
+  - Ads-Global/BUAdSDK (8.0.0.8):
+    - Ads-Global/PangleSDK
+    - Ads-Global/TikTokBusinessSDK
+  - Ads-Global/PangleSDK (8.0.0.8)
+  - Ads-Global/TikTokBusinessSDK (8.0.0.8)
+  - AppLovinSDK (13.6.2)
+  - BigoADS (5.1.2)
+  - ChartboostSDK (9.12.0)
+  - ExAdsFramework (1.1.0):
+    - Adjust (= 5.6.2)
+    - Adjust/AdjustGoogleOdm (= 5.6.2)
+    - FBSDKCoreKit (= 18.0.3)
+    - FBSDKLoginKit (= 18.0.3)
+    - FBSDKShareKit (= 18.0.3)
+    - FirebaseAnalytics (= 12.13.0)
+    - FirebaseCrashlytics (= 12.13.0)
+    - FirebaseMessaging (= 12.13.0)
+    - FirebaseRemoteConfig (= 12.13.0)
+    - Google-Mobile-Ads-SDK (= 13.3.0)
+    - GoogleAdsOnDeviceConversion (= 3.5.0)
+    - GoogleUserMessagingPlatform (= 3.1.0)
+    - IronSourceAdMobAdapter (= 5.8.0.0)
+    - IronSourceAdQualitySDK (= 9.5.1)
+    - IronSourceAppLovinAdapter (= 5.6.0.0)
+    - IronSourceBigoAdapter (= 5.6.0.0)
+    - IronSourceChartboostAdapter (= 5.4.0.0)
+    - IronSourceFacebookAdapter (= 5.3.0.0)
+    - IronSourceFyberAdapter (= 5.8.0.0)
+    - IronSourceInMobiAdapter (= 5.5.0.0)
+    - IronSourceMintegralAdapter (= 5.13.0.0)
+    - IronSourceMolocoAdapter (= 5.10.0.0)
+    - IronSourcePangleAdapter (= 5.22.0.0)
+    - IronSourceSDK (= 9.4.1.0)
+    - IronSourceVungleAdapter (= 5.7.0.0)
+    - SolarEngineSDKiOSInter (= 1.3.1.2)
+  - FBAEMKit (18.0.3):
+    - FBSDKCoreKit_Basics (= 18.0.3)
+  - FBAudienceNetwork (6.21.1)
+  - FBSDKCoreKit (18.0.3):
+    - FBAEMKit (= 18.0.3)
+    - FBSDKCoreKit_Basics (= 18.0.3)
+  - FBSDKCoreKit_Basics (18.0.3)
+  - FBSDKLoginKit (18.0.3):
+    - FBSDKCoreKit (= 18.0.3)
+  - FBSDKShareKit (18.0.3):
+    - FBSDKCoreKit (= 18.0.3)
+  - FirebaseABTesting (12.13.0):
+    - FirebaseCore (~> 12.13.0)
+  - FirebaseAnalytics (12.13.0):
+    - FirebaseAnalytics/Default (= 12.13.0)
+    - FirebaseCore (~> 12.13.0)
+    - FirebaseInstallations (~> 12.13.0)
+    - GoogleUtilities/AppDelegateSwizzler (~> 8.1)
+    - GoogleUtilities/MethodSwizzler (~> 8.1)
+    - GoogleUtilities/Network (~> 8.1)
+    - "GoogleUtilities/NSData+zlib (~> 8.1)"
+    - nanopb (~> 3.30910.0)
+  - FirebaseAnalytics/Default (12.13.0):
+    - FirebaseCore (~> 12.13.0)
+    - FirebaseInstallations (~> 12.13.0)
+    - GoogleAppMeasurement/Default (= 12.13.0)
+    - GoogleUtilities/AppDelegateSwizzler (~> 8.1)
+    - GoogleUtilities/MethodSwizzler (~> 8.1)
+    - GoogleUtilities/Network (~> 8.1)
+    - "GoogleUtilities/NSData+zlib (~> 8.1)"
+    - nanopb (~> 3.30910.0)
+  - FirebaseCore (12.13.0):
+    - FirebaseCoreInternal (~> 12.13.0)
+    - GoogleUtilities/Environment (~> 8.1)
+    - GoogleUtilities/Logger (~> 8.1)
+  - FirebaseCoreExtension (12.13.0):
+    - FirebaseCore (~> 12.13.0)
+  - FirebaseCoreInternal (12.13.0):
+    - "GoogleUtilities/NSData+zlib (~> 8.1)"
+  - FirebaseCrashlytics (12.13.0):
+    - FirebaseCore (~> 12.13.0)
+    - FirebaseInstallations (~> 12.13.0)
+    - FirebaseRemoteConfigInterop (~> 12.13.0)
+    - FirebaseSessions (~> 12.13.0)
+    - GoogleDataTransport (~> 10.1)
+    - GoogleUtilities/Environment (~> 8.1)
+    - nanopb (~> 3.30910.0)
+    - PromisesObjC (~> 2.4)
+  - FirebaseInstallations (12.13.0):
+    - FirebaseCore (~> 12.13.0)
+    - GoogleUtilities/Environment (~> 8.1)
+    - GoogleUtilities/UserDefaults (~> 8.1)
+    - PromisesObjC (~> 2.4)
+  - FirebaseMessaging (12.13.0):
+    - FirebaseCore (~> 12.13.0)
+    - FirebaseInstallations (~> 12.13.0)
+    - GoogleDataTransport (~> 10.1)
+    - GoogleUtilities/AppDelegateSwizzler (~> 8.1)
+    - GoogleUtilities/Environment (~> 8.1)
+    - GoogleUtilities/Reachability (~> 8.1)
+    - GoogleUtilities/UserDefaults (~> 8.1)
+    - nanopb (~> 3.30910.0)
+  - FirebaseRemoteConfig (12.13.0):
+    - FirebaseABTesting (~> 12.13.0)
+    - FirebaseCore (~> 12.13.0)
+    - FirebaseInstallations (~> 12.13.0)
+    - FirebaseRemoteConfigInterop (~> 12.13.0)
+    - FirebaseSharedSwift (~> 12.13.0)
+    - GoogleUtilities/Environment (~> 8.1)
+    - "GoogleUtilities/NSData+zlib (~> 8.1)"
+  - FirebaseRemoteConfigInterop (12.13.0)
+  - FirebaseSessions (12.13.0):
+    - FirebaseCore (~> 12.13.0)
+    - FirebaseCoreExtension (~> 12.13.0)
+    - FirebaseInstallations (~> 12.13.0)
+    - GoogleDataTransport (~> 10.1)
+    - GoogleUtilities/Environment (~> 8.1)
+    - GoogleUtilities/UserDefaults (~> 8.1)
+    - nanopb (~> 3.30910.0)
+    - PromisesSwift (~> 2.1)
+  - FirebaseSharedSwift (12.13.0)
+  - Fyber_Marketplace_SDK (8.4.7)
+  - Google-Mobile-Ads-SDK (13.3.0):
+    - GoogleUserMessagingPlatform (>= 1.1)
+  - GoogleAdsOnDeviceConversion (3.5.0):
+    - GoogleUtilities/Environment (~> 8.1)
+    - GoogleUtilities/Logger (~> 8.1)
+    - GoogleUtilities/Network (~> 8.1)
+    - nanopb (~> 3.30910.0)
+  - GoogleAppMeasurement/Core (12.13.0):
+    - GoogleUtilities/AppDelegateSwizzler (~> 8.1)
+    - GoogleUtilities/MethodSwizzler (~> 8.1)
+    - GoogleUtilities/Network (~> 8.1)
+    - "GoogleUtilities/NSData+zlib (~> 8.1)"
+    - nanopb (~> 3.30910.0)
+  - GoogleAppMeasurement/Default (12.13.0):
+    - GoogleAdsOnDeviceConversion (~> 3.5.0)
+    - GoogleAppMeasurement/Core (= 12.13.0)
+    - GoogleAppMeasurement/IdentitySupport (= 12.13.0)
+    - GoogleUtilities/AppDelegateSwizzler (~> 8.1)
+    - GoogleUtilities/MethodSwizzler (~> 8.1)
+    - GoogleUtilities/Network (~> 8.1)
+    - "GoogleUtilities/NSData+zlib (~> 8.1)"
+    - nanopb (~> 3.30910.0)
+  - GoogleAppMeasurement/IdentitySupport (12.13.0):
+    - GoogleAppMeasurement/Core (= 12.13.0)
+    - GoogleUtilities/AppDelegateSwizzler (~> 8.1)
+    - GoogleUtilities/MethodSwizzler (~> 8.1)
+    - GoogleUtilities/Network (~> 8.1)
+    - "GoogleUtilities/NSData+zlib (~> 8.1)"
+    - nanopb (~> 3.30910.0)
+  - GoogleDataTransport (10.1.1):
+    - nanopb (~> 3.30910.0)
+    - PromisesObjC (~> 2.4)
+  - GoogleUserMessagingPlatform (3.1.0)
+  - GoogleUtilities/AppDelegateSwizzler (8.1.5):
+    - GoogleUtilities/Environment
+    - GoogleUtilities/Logger
+    - GoogleUtilities/Network
+    - GoogleUtilities/Privacy
+  - GoogleUtilities/Environment (8.1.5):
+    - GoogleUtilities/Privacy
+  - GoogleUtilities/Logger (8.1.5):
+    - GoogleUtilities/Environment
+    - GoogleUtilities/Privacy
+  - GoogleUtilities/MethodSwizzler (8.1.5):
+    - GoogleUtilities/Logger
+    - GoogleUtilities/Privacy
+  - GoogleUtilities/Network (8.1.5):
+    - GoogleUtilities/Logger
+    - "GoogleUtilities/NSData+zlib"
+    - GoogleUtilities/Privacy
+    - GoogleUtilities/Reachability
+  - "GoogleUtilities/NSData+zlib (8.1.5)":
+    - GoogleUtilities/Privacy
+  - GoogleUtilities/Privacy (8.1.5)
+  - GoogleUtilities/Reachability (8.1.5):
+    - GoogleUtilities/Logger
+    - GoogleUtilities/Privacy
+  - GoogleUtilities/UserDefaults (8.1.5):
+    - GoogleUtilities/Logger
+    - GoogleUtilities/Privacy
+  - InMobiSDK (11.2.0)
+  - IronSourceAdMobAdapter (5.8.0.0):
+    - Google-Mobile-Ads-SDK (= 13.3.0)
+    - IronSourceSDK/Ads (~> 9.0)
+  - IronSourceAdQualitySDK (9.5.1)
+  - IronSourceAppLovinAdapter (5.6.0.0):
+    - AppLovinSDK (= 13.6.2)
+    - IronSourceSDK/Ads (~> 9.0)
+  - IronSourceBigoAdapter (5.6.0.0):
+    - BigoADS (= 5.1.2)
+    - IronSourceSDK/Ads (~> 9.0)
+  - IronSourceChartboostAdapter (5.4.0.0):
+    - ChartboostSDK (= 9.12.0)
+    - IronSourceSDK/Ads (~> 9.0)
+  - IronSourceFacebookAdapter (5.3.0.0):
+    - FBAudienceNetwork (= 6.21.1)
+    - IronSourceSDK/Ads (~> 9.0)
+  - IronSourceFyberAdapter (5.8.0.0):
+    - Fyber_Marketplace_SDK (= 8.4.7)
+    - IronSourceSDK/Ads (~> 9.0)
+  - IronSourceInMobiAdapter (5.5.0.0):
+    - InMobiSDK (= 11.2.0)
+    - IronSourceSDK/Ads (~> 9.0)
+  - IronSourceMintegralAdapter (5.13.0.0):
+    - IronSourceSDK/Ads (~> 9.0)
+    - MintegralAdSDK (= 8.1.3)
+  - IronSourceMolocoAdapter (5.10.0.0):
+    - IronSourceSDK/Ads (~> 9.0)
+    - MolocoSDKiOS (= 4.6.0)
+  - IronSourcePangleAdapter (5.22.0.0):
+    - Ads-Global (= 8.0.0.8)
+    - IronSourceSDK/Ads (~> 9.0)
+  - IronSourceSDK (9.4.1.0):
+    - IronSourceSDK/AdQuality (= 9.4.1.0)
+    - IronSourceSDK/Ads (= 9.4.1.0)
+  - IronSourceSDK/AdQuality (9.4.1.0):
+    - IronSourceAdQualitySDK (~> 9.5.0)
+  - IronSourceSDK/Ads (9.4.1.0)
+  - IronSourceVungleAdapter (5.7.0.0):
+    - IronSourceSDK/Ads (~> 9.0)
+    - VungleAds (= 7.7.2)
+  - MintegralAdSDK (8.1.3):
+    - MintegralAdSDK/BannerAd (= 8.1.3)
+    - MintegralAdSDK/BidBannerAd (= 8.1.3)
+    - MintegralAdSDK/BidInterstitialVideoAd (= 8.1.3)
+    - MintegralAdSDK/BidNativeAd (= 8.1.3)
+    - MintegralAdSDK/BidNewInterstitialAd (= 8.1.3)
+    - MintegralAdSDK/BidRewardVideoAd (= 8.1.3)
+    - MintegralAdSDK/InterstitialVideoAd (= 8.1.3)
+    - MintegralAdSDK/NativeAd (= 8.1.3)
+    - MintegralAdSDK/NewInterstitialAd (= 8.1.3)
+    - MintegralAdSDK/RewardVideoAd (= 8.1.3)
+  - MintegralAdSDK/BannerAd (8.1.3):
+    - MintegralAdSDK/NativeAd
+  - MintegralAdSDK/BidBannerAd (8.1.3):
+    - MintegralAdSDK/BannerAd
+    - MintegralAdSDK/BidNativeAd
+  - MintegralAdSDK/BidInterstitialVideoAd (8.1.3):
+    - MintegralAdSDK/BidNativeAd
+    - MintegralAdSDK/InterstitialVideoAd
+  - MintegralAdSDK/BidNativeAd (8.1.3):
+    - MintegralAdSDK/NativeAd
+  - MintegralAdSDK/BidNewInterstitialAd (8.1.3):
+    - MintegralAdSDK/BidNativeAd
+    - MintegralAdSDK/NewInterstitialAd
+  - MintegralAdSDK/BidRewardVideoAd (8.1.3):
+    - MintegralAdSDK/BidNativeAd
+    - MintegralAdSDK/RewardVideoAd
+  - MintegralAdSDK/InterstitialVideoAd (8.1.3):
+    - MintegralAdSDK/NativeAd
+  - MintegralAdSDK/NativeAd (8.1.3)
+  - MintegralAdSDK/NewInterstitialAd (8.1.3):
+    - MintegralAdSDK/InterstitialVideoAd
+    - MintegralAdSDK/NativeAd
+  - MintegralAdSDK/RewardVideoAd (8.1.3):
+    - MintegralAdSDK/NativeAd
+  - MolocoSDKiOS (4.6.0)
+  - nanopb (3.30910.0):
+    - nanopb/decode (= 3.30910.0)
+    - nanopb/encode (= 3.30910.0)
+  - nanopb/decode (3.30910.0)
+  - nanopb/encode (3.30910.0)
+  - PromisesObjC (2.4.1)
+  - PromisesSwift (2.4.1):
+    - PromisesObjC (= 2.4.1)
+  - SolarEngineSDKiOSInter (1.3.1.2)
+  - VungleAds (7.7.2)
+
+DEPENDENCIES:
+  - ExAdsFramework (= 1.1.0)
+
+SPEC REPOS:
+  https://github.com/ljwcode/ExAdsSDK_Spec.git:
+    - ExAdsFramework
+  trunk:
+    - Adjust
+    - AdjustSignature
+    - Ads-Global
+    - AppLovinSDK
+    - BigoADS
+    - ChartboostSDK
+    - FBAEMKit
+    - FBAudienceNetwork
+    - FBSDKCoreKit
+    - FBSDKCoreKit_Basics
+    - FBSDKLoginKit
+    - FBSDKShareKit
+    - FirebaseABTesting
+    - FirebaseAnalytics
+    - FirebaseCore
+    - FirebaseCoreExtension
+    - FirebaseCoreInternal
+    - FirebaseCrashlytics
+    - FirebaseInstallations
+    - FirebaseMessaging
+    - FirebaseRemoteConfig
+    - FirebaseRemoteConfigInterop
+    - FirebaseSessions
+    - FirebaseSharedSwift
+    - Fyber_Marketplace_SDK
+    - Google-Mobile-Ads-SDK
+    - GoogleAdsOnDeviceConversion
+    - GoogleAppMeasurement
+    - GoogleDataTransport
+    - GoogleUserMessagingPlatform
+    - GoogleUtilities
+    - InMobiSDK
+    - IronSourceAdMobAdapter
+    - IronSourceAdQualitySDK
+    - IronSourceAppLovinAdapter
+    - IronSourceBigoAdapter
+    - IronSourceChartboostAdapter
+    - IronSourceFacebookAdapter
+    - IronSourceFyberAdapter
+    - IronSourceInMobiAdapter
+    - IronSourceMintegralAdapter
+    - IronSourceMolocoAdapter
+    - IronSourcePangleAdapter
+    - IronSourceSDK
+    - IronSourceVungleAdapter
+    - MintegralAdSDK
+    - MolocoSDKiOS
+    - nanopb
+    - PromisesObjC
+    - PromisesSwift
+    - SolarEngineSDKiOSInter
+    - VungleAds
+
+SPEC CHECKSUMS:
+  Adjust: 62ea53a252534df416676e7ac2f1558d60e6e39e
+  AdjustSignature: 9498705a4ac67b719e31828be4d74fbb8656950c
+  Ads-Global: 904013bf759e375525233ffaf0e0e73273bccca7
+  AppLovinSDK: 91a47db42b6c0e2b83224006aa46b0b88c62c16f
+  BigoADS: 2aeafeb48de2668609ca565bfa3f77f739d66487
+  ChartboostSDK: 1a74d11450b2f5de529edc397ca434f11701232a
+  ExAdsFramework: 960a5408cd04b273833700710bf8c69d90202bc9
+  FBAEMKit: 2a6b529993713c185b02bc36f8c91129bf78dfb0
+  FBAudienceNetwork: 85d18a65c9e35bc426bd4664cf3ae2a1172d7b60
+  FBSDKCoreKit: 65d7f7a7d6fcc3aa6eb6e093ec737a4184fc6049
+  FBSDKCoreKit_Basics: 7bc9d8fde8f70985fba2ed7c1d07e319f969a991
+  FBSDKLoginKit: 66d20fcb7afcafc0c420477662f96845cd1a5179
+  FBSDKShareKit: 837e908192dd6dc8f34aea673e62bb9570f75a99
+  FirebaseABTesting: a308446df8bd5fd29d2535ddfb124a7011dadbc2
+  FirebaseAnalytics: 853fa849aca9e418f163c2de5ed0a867efa4fddf
+  FirebaseCore: 58905958aa00a061397a0fd759ae4b55bddb3576
+  FirebaseCoreExtension: 5b94169f1ee96ecc2dbde40bc53690e4d65eb652
+  FirebaseCoreInternal: 37bee58388fc6d183f0ab1b32d69ae44f2cf8aad
+  FirebaseCrashlytics: 8bb2d41cb47e8f3ea34200d99361499a59995e0d
+  FirebaseInstallations: 134bde50e477628ded76070efdb12d515d53f948
+  FirebaseMessaging: 30564b85d2f81a96f9d312bd23acf8186ff092ae
+  FirebaseRemoteConfig: 672634c19a4a5bc329fd85e84cfea51fce514c4b
+  FirebaseRemoteConfigInterop: 4801ab93a543ef8fedfb40ae2f66d03e3fdcb864
+  FirebaseSessions: 0e5f64cd99400275798fcb5e2b773dd000ca02c1
+  FirebaseSharedSwift: 76bdd9de8ff1da7a601236ee058253e36206978e
+  Fyber_Marketplace_SDK: 1a880b530921ddf07a74982e163ab56eaf90e932
+  Google-Mobile-Ads-SDK: 7692126a35ed859f20635af281c50a2162be8bea
+  GoogleAdsOnDeviceConversion: 914d95386d0dd6815e8b1d70c465fe1d13312a1e
+  GoogleAppMeasurement: 01e991b4c0c025dd66558dbc5133b5d70ccdf88e
+  GoogleDataTransport: a24e58982ab3ba2f64d79613e027fe7f57e88539
+  GoogleUserMessagingPlatform: befe603da6501006420c206222acd449bba45a9c
+  GoogleUtilities: 7dc09b3fa9ecb5c2298b952313d14628b61b9da3
+  InMobiSDK: 07312ef7eff433d72e8a0f06ef7b50685b3e2ca5
+  IronSourceAdMobAdapter: 306fd4d24646fc155cc6227789a2b083400c35ad
+  IronSourceAdQualitySDK: d3f89c7eb4afc6b6c45fc3d83d64789a9977148f
+  IronSourceAppLovinAdapter: a28d8af3c814cd21c51c5615981835e897fb9e50
+  IronSourceBigoAdapter: 470a6136995f7700ab62d8b61c88227a048889e7
+  IronSourceChartboostAdapter: 611943e984a03115ef82c12b5d21dbfdc1763b50
+  IronSourceFacebookAdapter: 0db92832189d8e83a1b38724f9c5fc4263f63f4b
+  IronSourceFyberAdapter: 88bcef46804dec9cb8932b5d47e9b98b8839b79a
+  IronSourceInMobiAdapter: 479ef7ef3208b39185626a5c2b424eea8f934e77
+  IronSourceMintegralAdapter: 8ccd1b06043abc2f7c7dc837f43c99dc4c6b7568
+  IronSourceMolocoAdapter: 5479d796150b9ebc9a33092eb30bb26e21b01028
+  IronSourcePangleAdapter: 98b27ad33c4ad76f1cac965ab6892cff5b15dffb
+  IronSourceSDK: d12f8939bf36dd4e28bb4f6134bcde9a53af15db
+  IronSourceVungleAdapter: 5cccd82b2a2788778fb065bc65ba099c0525b131
+  MintegralAdSDK: 0858525ba50c372960c98cd0151921d69907d08d
+  MolocoSDKiOS: 3d1eb7f270e08e6d4f2760f352deb559ff1c2001
+  nanopb: fad817b59e0457d11a5dfbde799381cd727c1275
+  PromisesObjC: 752c3227f599e3467650e47ea36f433eeb10c273
+  PromisesSwift: 217dea0fd5d2ad65222a109c48698add13cc1c5b
+  SolarEngineSDKiOSInter: 122eaef1277a834b5f9b8fd77ee032ad87f82a20
+  VungleAds: 03d93126f39d6056055a8b9edca701c6a3391d8b
+
+PODFILE CHECKSUM: ded2a45182123b4fecbda91eadea8dc412058e48
+
+COCOAPODS: 1.17.0

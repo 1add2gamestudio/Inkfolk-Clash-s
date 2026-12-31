@@ -1,4 +1,5 @@
 import UIKit
+import AVFoundation
 import Capacitor
 
 @UIApplicationMain
@@ -9,6 +10,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         // NbSDK 广告初始化（内部读 nobody_config.json）
         AdsBootstrap.start(with: application, launchOptions: launchOptions)
+        AppDelegate.configureAudioSession()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { AppDelegate.configureAudioSession() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) { AppDelegate.configureAudioSession() }
         return true
     }
 
@@ -29,7 +33,27 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     func applicationDidBecomeActive(_ application: UIApplication) {
         // ATT 跟踪许可（AdsBootstrap 内部走系统框架请求，只弹一次；
         // scene 生命周期下此回调可能不触发，SceneDelegate 里也调了一次，有防重入）
+        AppDelegate.configureAudioSession()
         AdsBootstrap.handleDidBecomeActive()
+    }
+
+    /// .playback ignores the hardware silent switch (TikTok-style).
+    static func configureAudioSession() {
+        let session = AVAudioSession.sharedInstance()
+        // Re-activating an already-correct session can interrupt WKWebView
+        // WebAudio (music dies ~1s in). Only touch it if category drifted
+        // (e.g. ads SDK reset it to .ambient).
+        if session.category == .playback {
+            NSLog("[AudioSession] already playback, skip")
+            return
+        }
+        do {
+            try session.setCategory(.playback, mode: .default, options: [])
+            try session.setActive(true)
+            NSLog("[AudioSession] category=%@ active ok", session.category.rawValue)
+        } catch {
+            NSLog("[AudioSession] FAILED %@", String(describing: error))
+        }
     }
 
     func application(_ app: UIApplication,

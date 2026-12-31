@@ -174,6 +174,9 @@ export function InkfolkGame() {
     const unlockAudio = () => {
       gameAudio.unlock();
     };
+    // attempt lobby music immediately (WKWebView may allow it with the
+    // native .playback session; if blocked, first touch unlocks via listeners)
+    gameAudio.unlock();
     const pauseActiveBattleIfNeeded = () => {
       if (phaseRef.current === 'playing' && battleRef.current.phase === 'playing') {
         phaseRef.current = 'paused';
