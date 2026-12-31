@@ -8,11 +8,11 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
  * NbSDK Objective-C API and reports back through callbacks.
  * On web `isNativeAdsAvailable()` is false and ad entry points stay hidden
  * (no simulation fallback: rewards must never be granted without a real ad).
+ * Rewarded only - interstitials were removed (owner decision 2026-12-31)
+ * and must not be re-added here without a new decision.
  */
 
 export interface AdsPlugin {
-  /** Resolves when the interstitial closes or fails to show. Never rejects. */
-  showInterstitial(): Promise<{ shown: boolean; error?: string }>;
   /** Resolves with rewarded=true only when the SDK reports the reward earned. */
   showRewarded(): Promise<{ rewarded: boolean; error?: string }>;
 }
@@ -21,14 +21,6 @@ const Ads = registerPlugin<AdsPlugin>('Ads');
 
 export function isNativeAdsAvailable(): boolean {
   return Capacitor.isNativePlatform();
-}
-
-export async function showNativeInterstitial(): Promise<{ shown: boolean; error?: string }> {
-  try {
-    return await Ads.showInterstitial();
-  } catch (e) {
-    return { shown: false, error: String(e) };
-  }
 }
 
 export async function showNativeRewarded(): Promise<{ rewarded: boolean; error?: string }> {

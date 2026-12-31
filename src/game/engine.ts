@@ -1104,12 +1104,11 @@ export function stepBattle(
     state.endBeatTimer = 0.95;
     state.incomingHugeWave = null;
     state.activeHugeWaveBanner = null;
-    const defeatCoins = Math.max(
-      8,
-      Math.round(state.stage.victoryBonusCoins * 0.35 * getTimelineCoinMult(state.timeline))
-    );
-    state.coins += defeatCoins;
-    state.coinsEarnedThisRun += defeatCoins;
+    // Defeat: no reward (owner decision 2026-12-31). Salvage coins
+    // removed and kill coins earned this run are forfeited, so the
+    // settlement total is 0 and the double-coins ad stays hidden.
+    state.coins = Math.max(0, state.coins - state.coinsEarnedThisRun);
+    state.coinsEarnedThisRun = 0;
     state.cameraTrauma = 0;
     emitBurst(state, ALLY_BASE_X + 8, 0, '#A4423C', 20);
     emitBurst(state, ALLY_BASE_X + 6, -0.2, '#4A3A32', 14);

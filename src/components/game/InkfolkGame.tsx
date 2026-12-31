@@ -23,14 +23,9 @@ import { gameAudio } from '../../game/audio';
 import { useBattleCollisionAudio } from '../../game/useBattleCollisionAudio';
 import { useDynamicTopPadding } from '../../game/useDynamicTopPadding';
 import { DEV_URL_TOOLS_ENABLED } from '../../game/config';
-import {
-  MONETIZATION_ENABLED,
-  markInterstitialShown,
-  shouldShowInterstitial,
-} from '../../game/adService';
+import { MONETIZATION_ENABLED } from '../../game/adService';
 import {
   isNativeAdsAvailable,
-  showNativeInterstitial,
   showNativeRewarded,
 } from '../../game/adsBridge';
 import { selectBattleCg, type CgOutcome } from '../../game/cgCatalog';
@@ -68,6 +63,9 @@ import {
   Zap,
 } from 'lucide-react';
 
+/** Starting Food granted by the defeat-screen rewarded retry (once per defeat). */
+const REWARDED_RETRY_BONUS_FOOD = 20;
+
 const panelFrame = {
   backgroundColor: '#F9F3E6',
   color: '#3A2B23',
@@ -92,6 +90,7 @@ export function InkfolkGame() {
   const [adDoubleClaimed, setAdDoubleClaimed] = useState(false);
   const [adBusy, setAdBusy] = useState(false);
   const [adNote, setAdNote] = useState<string | null>(null);
+  const [adRetryNote, setAdRetryNote] = useState<string | null>(null);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const foodBarRef = useRef<HTMLDivElement | null>(null);
@@ -345,6 +344,7 @@ export function InkfolkGame() {
       setNewlyUnlockedCgId(null);
       setAdDoubleClaimed(false);
       setAdNote(null);
+      setAdRetryNote(null);
       setDismissedTip(false);
       setActiveSubModal('none');
       phaseRef.current = 'playing';
@@ -784,19 +784,11 @@ export function InkfolkGame() {
   };
 
   // --- Ads (NbSDK, iOS) ---
-  // Interstitial: after a battle, when leaving the result modal.
-  // Paced to at most one per 60s (adService); no-fill just continues.
-  const maybeShowInterstitialThen = (next: () => void) => {
-    if (!isNativeAdsAvailable() || !shouldShowInterstitial()) {
-      next();
-      return;
-    }
-    markInterstitialShown();
-    void showNativeInterstitial().then(() => next());
-  };
+  // Rewarded only: interstitials were removed by owner decision
+  // (2026-12-31) - leaving the result modal never shows an ad.
 
   // Rewarded: player taps to double the coins earned this battle
-  // (victory earnings or defeat salvage). Granted only on SDK reward.
+  // (victory earnings only; defeat earns 0). Granted only on SDK reward.
   const handleWatchAdDoubleCoins = () => {
     if (adBusy || adDoubleClaimed || hud.coinsEarned <= 0) return;
     setAdBusy(true);
@@ -839,14 +831,60 @@ export function InkfolkGame() {
     </div>
   ) : null;
 
+  // Rewarded: on defeat, watch an ad to retry the same stage with bonus
+  // starting Food. Granted only on SDK reward; a no-fill / early close
+  // stays on the defeat modal and the normal Try Again is untouched.
+  // A rewarded view starts the retry immediately, so the offer can be
+  // claimed at most once per defeat (the next defeat offers it again).
+  const handleWatchAdRetryWithFood = () => {
+    if (adBusy) return;
+    setAdBusy(true);
+    setAdRetryNote(null);
+    void showNativeRewarded().then(({ rewarded }) => {
+      setAdBusy(false);
+      // Player left the defeat modal while the ad was resolving:
+      // never yank them into a fresh battle from somewhere else.
+      if (phaseRef.current !== 'defeat') return;
+      if (!rewarded) {
+        setAdRetryNote(
+          'Ad unavailable right now — no bonus Food added. Try again later.'
+        );
+        return;
+      }
+      startBattleForStage(selectedStageIdx, REWARDED_RETRY_BONUS_FOOD);
+    });
+  };
+
+  const showAdRetryButton = MONETIZATION_ENABLED && isNativeAdsAvailable();
+  const adRetryButton = showAdRetryButton ? (
+    <div className="space-y-1">
+      <button
+        type="button"
+        data-testid="rewarded-retry-food-btn"
+        disabled={adBusy}
+        onClick={handleWatchAdRetryWithFood}
+        className="w-full py-2 px-3 rounded-xl border-2 border-[#3A2B23] bg-[#2E6F7E] text-[#FFFDF7] font-extrabold text-xs cursor-pointer disabled:opacity-60"
+      >
+        {adBusy
+          ? 'Loading ad…'
+          : `Watch ad · Retry with +${REWARDED_RETRY_BONUS_FOOD} Food`}
+      </button>
+      {adRetryNote && (
+        <p className="text-[10.5px] font-semibold text-[#A4423C] leading-snug px-1">
+          {adRetryNote}
+        </p>
+      )}
+    </div>
+  ) : null;
+
   // Dynamic defeat coaching message so new players know why they lost and how to power up
   const defeatCoachingTip =
     save.allyAgeIndex < currentStage.enemyAgeIndex && nextAge
       ? save.coins >= currentAge.evolveCost
         ? `Enemy Era (${AGES[currentStage.enemyAgeIndex].name}) outmatched your troops — evolve to ${nextAge.name} in Upgrades!`
-        : `Enemy Era (${AGES[currentStage.enemyAgeIndex].name}) is ahead. Spend salvaged coins on Food Speed or save ${currentAge.evolveCost} to evolve.`
+        : `Enemy Era (${AGES[currentStage.enemyAgeIndex].name}) is ahead. Spend coins on Food Speed or save ${currentAge.evolveCost} to evolve.`
       : save.coins >= getFoodUpgradeCost(save.foodLevel) || save.coins >= getBaseUpgradeCost(save.baseLevel)
-        ? 'Your salvaged coins are ready — upgrade Food Speed or Base Health before retrying!'
+        ? 'Your coins are ready — upgrade Food Speed or Base Health before retrying!'
         : 'Tip: Save Food to send Oathblades + Longbows together, or deploy a 42-Food Giant to break heavy waves.';
 
   const showFirstUpgradePulse =
@@ -1542,7 +1580,7 @@ export function InkfolkGame() {
                 <button
                   type="button"
                   data-start="true"
-                  onClick={() => maybeShowInterstitialThen(handleContinueNextStage)}
+                  onClick={handleContinueNextStage}
                   className="w-full py-2.5 px-3 rounded-xl border-2 border-[#3A2B23] bg-[#C98A2C] text-[#FFFDF7] font-extrabold text-sm cursor-pointer"
                 >
                   {selectedStageIdx < STAGES.length - 1
@@ -1560,7 +1598,7 @@ export function InkfolkGame() {
                   {selectedStageIdx === STAGES.length - 1 && (
                     <button
                       type="button"
-                      onClick={() => maybeShowInterstitialThen(() => startBattleForStage(selectedStageIdx, 0))}
+                      onClick={() => startBattleForStage(selectedStageIdx, 0)}
                       className="py-1.5 rounded-xl border border-[#3A2B23]/40 bg-[#EFE5D1] text-xs font-bold text-[#3A2B23] cursor-pointer"
                     >
                       Replay 5-3
@@ -1676,11 +1714,13 @@ export function InkfolkGame() {
 
               <div className="space-y-1.5">
                 {adDoubleButton}
+                {adRetryButton}
                 <button
                   type="button"
                   data-start="true"
-                  onClick={() => maybeShowInterstitialThen(() => startBattleForStage(selectedStageIdx, 0))}
-                  className="w-full py-2.5 rounded-xl border-2 border-[#3A2B23] bg-[#C98A2C] text-[#FFFDF7] font-extrabold text-sm cursor-pointer"
+                  disabled={adBusy}
+                  onClick={() => startBattleForStage(selectedStageIdx, 0)}
+                  className="w-full py-2.5 rounded-xl border-2 border-[#3A2B23] bg-[#C98A2C] text-[#FFFDF7] font-extrabold text-sm cursor-pointer disabled:opacity-60"
                 >
                   Try Again
                 </button>
@@ -1688,8 +1728,9 @@ export function InkfolkGame() {
                   <button
                     type="button"
                     data-testid="defeat-open-upgrades-btn"
+                    disabled={adBusy}
                     onClick={() => setActiveSubModal('upgrades')}
-                    className="py-2 px-2 rounded-xl border-2 border-[#3A2B23] bg-[#2E6F7E] text-[#FFFDF7] text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="py-2 px-2 rounded-xl border-2 border-[#3A2B23] bg-[#2E6F7E] text-[#FFFDF7] text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
                   >
                     <TrendingUp className="w-3.5 h-3.5 shrink-0" />
                     <span>Upgrades ({save.coins})</span>
@@ -1702,7 +1743,8 @@ export function InkfolkGame() {
                       battleRef.current = fresh;
                       setPhase('title');
                     }}
-                    className="py-2 rounded-xl border border-[#3A2B23]/40 bg-[#EFE5D1] text-xs font-bold text-[#3A2B23] cursor-pointer"
+                    disabled={adBusy}
+                    className="py-2 rounded-xl border border-[#3A2B23]/40 bg-[#EFE5D1] text-xs font-bold text-[#3A2B23] cursor-pointer disabled:opacity-60"
                   >
                     Title Screen
                   </button>
