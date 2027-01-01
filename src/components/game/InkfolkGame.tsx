@@ -1580,11 +1580,12 @@ export function InkfolkGame() {
                 <button
                   type="button"
                   data-start="true"
+                  disabled={adBusy}
                   onClick={handleContinueNextStage}
                   className="w-full py-2.5 px-3 rounded-xl border-2 border-[#3A2B23] bg-[#C98A2C] text-[#FFFDF7] font-extrabold text-sm cursor-pointer"
                 >
                   {selectedStageIdx < STAGES.length - 1
-                    ? 'Next Battle'
+                    ? 'Claim Rewards · Next Battle'
                     : `Enter Timeline ${save.timeline + 1} (Enemy ×${getTimelineEnemyMult(save.timeline + 1)})`}
                 </button>
                 {selectedStageIdx === STAGES.length - 1 && (
@@ -1698,7 +1699,7 @@ export function InkfolkGame() {
               )}
 
               <div className="px-3 py-1.5 rounded-lg bg-[#EFE5D1] border border-[#3A2B23]/25 flex items-center justify-between text-xs">
-                <span className="text-[#7D6A5C] font-semibold">Coins Salvaged</span>
+                <span className="text-[#7D6A5C] font-semibold">Coins Earned</span>
                 <span className="font-extrabold font-mono-num text-sm text-[#B46B17]">
                   +{hud.coinsEarned}
                 </span>
@@ -1713,7 +1714,6 @@ export function InkfolkGame() {
               </div>
 
               <div className="space-y-1.5">
-                {adDoubleButton}
                 {adRetryButton}
                 <button
                   type="button"
